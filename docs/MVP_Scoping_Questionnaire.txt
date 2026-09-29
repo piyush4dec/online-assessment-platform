@@ -1,0 +1,593 @@
+================================================================================
+CHALKNBOARD — MVP1 vs MVP2 SCOPING QUESTIONNAIRE
+Purpose : Prioritise features across two release waves to meet the
+          10-day time-to-market target without compromising quality.
+Date    : 29 September 2026
+================================================================================
+
+HOW TO ANSWER
+─────────────
+Each question has a set of options. Pick the one that best reflects
+your intent. Add a note where needed.
+
+Decision key used in this document
+  [M1] = Must be in MVP1   (blocking — product cannot ship without it)
+  [M2] = Can move to MVP2  (important, but not day-1 blocking)
+  [DEF] = Defer / ignore for now
+
+Please replace the blank [ ] against each question with M1, M2, or DEF.
+
+================================================================================
+SECTION A — PLATFORM SCOPE & TENANCY
+================================================================================
+
+A1. For MVP1, does the platform need to support MULTIPLE institutions
+    (multi-tenant), or is running it for a SINGLE institution sufficient
+    to validate the core product?
+
+    [ ] Multi-tenant from day 1 — different institutions must be isolated
+    [ ] Single-tenant is fine for MVP1 — multi-tenancy can come in MVP2
+
+    Note: Multi-tenancy adds significant foundational complexity. If MVP1
+    is being built to validate the core exam engine (not as a commercial
+    product), single-tenant reduces risk considerably.
+
+    YOUR ANSWER: [M1]
+    NOTES: If we focus on multitenant from Day 1 - we are going to have our data model and code structure organized in the foundational manner to support multi tenancy.
+
+────────────────────────────────────────────────────────────────────────────────
+
+A2. Does the Super Admin dashboard (cross-institution view, activate/
+    deactivate institutions, platform health) need to exist in MVP1?
+
+    [ ] Yes — Super Admin capabilities are required from day 1
+    [✔] No — Super Admin can be a simple config or CLI action in MVP1;
+             full dashboard can come in MVP2
+
+    YOUR ANSWER: [M2]
+    NOTES: I need provision for super admin, but for 1st deliverable, it would be Ok for developer to setup the exam by himself.
+
+================================================================================
+SECTION B — USER ROLES & ACCESS CONTROL
+================================================================================
+
+B1. The PRD defines 3 internal roles: Super Admin, Institution Admin,
+    and Invigilator. For MVP1, is the Invigilator role truly distinct,
+    or can the Institution Admin perform invigilator duties as well?
+
+    [ ] Invigilator is a separate role and must exist in MVP1
+    [✔] Institution Admin can cover invigilator duties in MVP1;
+             Invigilator as a distinct role can come in MVP2
+
+    Note: Merging these roles in MVP1 removes an entire access-control
+    tier and simplifies user management considerably.
+
+    YOUR ANSWER: [M2]
+    NOTES: Can wait for invigilator for proctoring the examination. But the UI design must be aligned to ensure the integrity of the examination (even in MVP1) must remain preserved. Like mentioned below:
+    -> Disable Right-Click on the examination page.
+    -> Exam happens only in the full-screen mode.
+    -> Any suspicious activity should be logged on the server side for scrutiny in future or during evaluations.
+
+────────────────────────────────────────────────────────────────────────────────
+
+B2. Does MVP1 need role-based access enforcement at the API/middleware
+    level, or is a simpler "admin vs. candidate" split sufficient for now?
+
+    [ ] Full RBAC (all 4 roles enforced at every endpoint) in MVP1
+    [ ] Admin vs. Candidate split in MVP1; granular RBAC in MVP2
+
+    YOUR ANSWER: [ Not Sure ]
+    NOTES: Would ask for your opinion on this, how easy it should be, to introduce the RBAC. Can live with admin vs candidate role, only.
+
+================================================================================
+SECTION C — CANDIDATE ONBOARDING
+================================================================================
+
+C1. Must candidate registration via BULK CSV UPLOAD work in MVP1, or
+    can the Institution Admin manually add candidates (one at a time)
+    as a temporary workaround?
+
+    [✔] Bulk CSV upload is mandatory in MVP1 (expected cohort size makes
+             manual entry impractical)
+    [ ] Manual candidate entry is acceptable for MVP1; CSV upload in MVP2
+
+    YOUR ANSWER: [M1]
+    NOTES: This is must, because we might be onboarding 300+ students for mock exam.
+
+────────────────────────────────────────────────────────────────────────────────
+
+C2. Must automated EXAM INVITATION EMAILS be sent to candidates in MVP1?
+
+    [✔] Yes — candidates must receive the access link via email in MVP1
+    [ ] No — admin can share the link manually (copy-paste) in MVP1;
+             automated email dispatch can come in MVP2
+
+    YOUR ANSWER: [M1]
+    NOTES:
+
+────────────────────────────────────────────────────────────────────────────────
+
+C3. Must REMINDER EMAILS (24 hours before exam) work in MVP1?
+
+    [✔] Yes — required in MVP1
+    [ ] No — can be deferred to MVP2
+
+    YOUR ANSWER: [M1]
+    NOTES:
+
+================================================================================
+SECTION D — AUTHENTICATION
+================================================================================
+
+D1. For ADMIN & INVIGILATOR login, must the full token pattern (short-lived
+    access token + refresh token) be implemented in MVP1, or is a simpler
+    session-based login acceptable?
+
+    [✔] Access + refresh token pattern required from MVP1 (security baseline)
+    [ ] Simpler session-based auth is fine for MVP1; token rotation in MVP2
+
+    YOUR ANSWER: [M1]
+    NOTES:
+
+────────────────────────────────────────────────────────────────────────────────
+
+D2. Must the FAILED LOGIN LOCKOUT (5 attempts → 15-min lock) be
+    implemented in MVP1?
+
+    [ ] Yes — security requirement for MVP1
+    [✔] No — can be deferred to MVP2
+
+    YOUR ANSWER: [ ]
+    NOTES: What is the downside of not having it in M1?
+
+────────────────────────────────────────────────────────────────────────────────
+
+D3. Must ADMIN PASSWORD RESET via email link work in MVP1?
+
+    [✔] Yes — required from day 1
+    [ ] No — Super Admin can reset passwords manually in MVP1;
+             self-service reset in MVP2
+
+    YOUR ANSWER: [ ]
+    NOTES:
+
+================================================================================
+SECTION E — EXAM MANAGEMENT
+================================================================================
+
+E1. The PRD defines 7 exam states:
+    DRAFT → PUBLISHED → SCHEDULED → LIVE → PAUSED → COMPLETED → ARCHIVED
+
+    For MVP1, which states are truly required?
+
+    [✔] All 7 states required in MVP1
+    [ ] Core states only in MVP1: DRAFT → LIVE → COMPLETED
+             (PUBLISHED, SCHEDULED, PAUSED, ARCHIVED can come in MVP2)
+    [ ] Custom — specify below
+
+    YOUR ANSWER: [M1]
+    NOTES:
+
+────────────────────────────────────────────────────────────────────────────────
+
+E2. Must the admin be able to PAUSE a live exam (freeze all sessions,
+    stop timers) in MVP1?
+
+    [✔] Yes — critical safety control for MVP1
+    [ ] No — force-close is a sufficient emergency control for MVP1;
+             pause/resume can come in MVP2
+
+    YOUR ANSWER: [M1]
+    NOTES:
+
+────────────────────────────────────────────────────────────────────────────────
+
+E3. Must the admin be able to EXTEND exam duration mid-exam in MVP1?
+
+    [ ] Yes — required in MVP1
+    [✔] No — can be deferred to MVP2
+
+    YOUR ANSWER: [M2]
+    NOTES:
+
+────────────────────────────────────────────────────────────────────────────────
+
+E4. Must EXAM CLONING (copy an existing exam's settings and questions)
+    work in MVP1?
+
+    [ ] Yes — required in MVP1 (admins will reuse exam configs frequently)
+    [✔] No — admins can create exams from scratch in MVP1; cloning in MVP2
+
+    YOUR ANSWER: [M2]
+    NOTES:
+
+────────────────────────────────────────────────────────────────────────────────
+
+E5. Is the CANDIDATE START DEADLINE (lock out candidates who haven't
+    started within X minutes of the window opening) required in MVP1?
+
+    [ ] Yes — required in MVP1
+    [✔] No — all candidates can start anytime within the exam window in MVP1;
+             deadline enforcement can come in MVP2
+
+    YOUR ANSWER: [M2]
+    NOTES: Since this is a timed test. I don't find an immediate usecase of this.
+
+────────────────────────────────────────────────────────────────────────────────
+
+E6. Must NEGATIVE MARKING be supported in MVP1?
+
+    [ ] Yes — required in MVP1
+    [✔] No — simple positive-only scoring is fine for MVP1;
+             negative marking in MVP2
+
+    YOUR ANSWER: [M2]
+    NOTES:
+
+────────────────────────────────────────────────────────────────────────────────
+
+E7. Must RANDOMIZATION (question order and/or option order per candidate)
+    be supported in MVP1?
+
+    [✔] Yes — both question and option randomization in MVP1
+    [ ] Partial — question randomization only in MVP1; option order in MVP2
+    [ ] No — fixed order is acceptable for MVP1; randomization in MVP2
+
+    YOUR ANSWER: [M1]
+    NOTES:
+
+================================================================================
+SECTION F — QUESTION MANAGEMENT
+================================================================================
+
+F1. Must a reusable QUESTION BANK (questions that can be shared across
+    multiple exams) be built in MVP1, or are questions tied to a single
+    exam acceptable?
+
+    [ ] Shared question bank required in MVP1
+    [✔] Questions can be exam-specific in MVP1; shared bank in MVP2
+
+    Note: Removing the question bank simplifies the data model and admin
+    UX significantly for MVP1.
+
+    YOUR ANSWER: [M2]
+    NOTES:
+
+────────────────────────────────────────────────────────────────────────────────
+
+F2. Must BULK QUESTION IMPORT via CSV/Excel be supported in MVP1, or
+    is manual question entry sufficient?
+
+    [✔] Bulk import is required in MVP1 (volume of questions makes
+             manual entry impractical)
+    [ ] Manual question entry is fine for MVP1; bulk import in MVP2
+
+    YOUR ANSWER: [M1]
+    NOTES: Provide a template for feeding in the questions, possible answers and the correct answer (in case of single choice, or with multi choice, all possible answers).
+
+────────────────────────────────────────────────────────────────────────────────
+
+F3. Which QUESTION TYPES are required in MVP1?
+
+    [ ] MCQ_SINGLE only (simplest implementation)
+    [ ] MCQ_SINGLE + TRUE_FALSE
+    [✔] MCQ_SINGLE + TRUE_FALSE + MCQ_MULTI (all three, as per PRD)
+
+    Note: MCQ_MULTI (multiple correct answers) requires additional
+    validation logic for partial marking and answer checking.
+
+    YOUR ANSWER: [ ]
+    NOTES: Marking lets keep simple, for each answer 1 mark must be granted, in multi choice, 3 correct answers yield 3 marks. Total marks of exam must weightage based on how many correct answers are selected by the candidate.
+
+────────────────────────────────────────────────────────────────────────────────
+
+F4. Must DIFFICULTY LEVELS (Easy / Medium / Hard) and TAGS be supported
+    per question in MVP1?
+
+    [ ] Yes — required for filtering and analytics in MVP1
+    [✔] No — can be deferred to MVP2 (questions without categorization
+             are acceptable for MVP1)
+
+    YOUR ANSWER: [M2]
+    NOTES:
+
+────────────────────────────────────────────────────────────────────────────────
+
+F5. Must ANSWER EXPLANATIONS per question (shown post-exam if configured)
+    be supported in MVP1?
+
+    [ ] Yes — required in MVP1.
+    [✔] No — correct answer display is sufficient for MVP1;
+             explanations can come in MVP2
+
+    YOUR ANSWER: [M2]
+    NOTES:
+
+================================================================================
+SECTION G — CANDIDATE EXAM EXPERIENCE
+================================================================================
+
+G1. Must the SYSTEM COMPATIBILITY CHECK (browser, screen resolution check
+    on the instructions screen) be implemented in MVP1?
+
+    [✔] Yes — required in MVP1 to prevent bad candidate experience
+    [ ] No — a static instructions note ("use Chrome 110+") is sufficient
+             for MVP1; automated check in MVP2
+
+    YOUR ANSWER: [M1]
+    NOTES:
+
+────────────────────────────────────────────────────────────────────────────────
+
+G2. Must IMMEDIATE ANSWER FEEDBACK (✅ Correct / ❌ Incorrect shown
+    right after each question is submitted) be supported in MVP1?
+
+    [ ] Yes — required in MVP1 (key part of candidate experience)
+    [✔] No — feedback shown only on the post-exam results screen is
+             sufficient for MVP1
+
+    YOUR ANSWER: [M2]
+    NOTES:
+
+────────────────────────────────────────────────────────────────────────────────
+
+G3. Must RANK and PERCENTILE be displayed to the candidate on the
+    post-exam results screen in MVP1?
+
+    [ ] Yes — required in MVP1
+    [✔] No — score and percentage are sufficient for MVP1;
+             rank/percentile can come in MVP2
+
+    Note: Rank/percentile computation is asynchronous (waits until all
+    candidates finish) and adds a background processing requirement.
+
+    YOUR ANSWER: [M2]
+    NOTES:
+
+================================================================================
+SECTION H — PROCTORING & INTEGRITY
+================================================================================
+
+H1. For MVP1, which proctoring controls are truly required?
+    Rate each as M1 (MVP1), M2 (MVP2), or DEF (defer):
+
+    Fullscreen enforcement (block if denied; warn + log on exit)      [✔]
+    Tab / window switch detection and logging                         [✔]
+    Right-click disabled                                              [✔]
+    Copy-paste keyboard shortcuts disabled                            [✔]
+    Developer tools detection and logging                             [✔]
+    Proctoring Risk Score (🟢🟡🔴) visible to admin per candidate    [ ]
+    Admin ability to manually disqualify a candidate                  [ ]
+
+    NOTES: All ticked ones in M1
+    Based on the above list of ticked items, we can wait for proctoring risk scoring.
+
+
+────────────────────────────────────────────────────────────────────────────────
+
+H2. Must the EXAM ACTIVITY LOG (immutable server-side event log per
+    candidate session) be built in MVP1?
+
+    [✔] Yes — required from day 1 (core to integrity and dispute resolution)
+    [ ] No — basic session record is sufficient for MVP1;
+             full audit log in MVP2
+
+    YOUR ANSWER: [M1]
+    NOTES:
+
+================================================================================
+SECTION I — SESSION RECOVERY
+================================================================================
+
+I1. Must the full SESSION RECOVERY feature (grace window, admin-approved
+    recovery, recovery links via email) be built in MVP1?
+
+    [✔] Yes — session recovery is a core differentiator and must exist
+             in MVP1
+    [ ] No — if a candidate disconnects in MVP1, they simply lose their
+             session; recovery is a MVP2 feature
+
+    Note: Session recovery is architecturally complex. Deferring it
+    saves significant development time but means disconnected candidates
+    lose their exam progress in MVP1.
+
+    YOUR ANSWER: [M1]
+    NOTES:
+
+────────────────────────────────────────────────────────────────────────────────
+
+I2. If session recovery IS required in MVP1, which aspects are core?
+
+    Grace-window self-reconnect (no admin action needed)              [✔]
+    Admin-approved recovery after grace window expires                [✔]
+    Recovery attempt counter (max 3 per candidate)                    [✔]
+    Recovery link sent via email                                      [✔]
+
+    NOTES: All ticked ones in M1
+
+================================================================================
+SECTION J — RESULTS & REPORTING
+================================================================================
+
+J1. Must the candidate see their SCORE AND PERCENTAGE immediately after
+    the exam in MVP1?
+
+    [✔] Yes — immediate score display is non-negotiable in MVP1
+    [ ] No — results can be released manually by admin later;
+             immediate display in MVP2
+
+    YOUR ANSWER: [M1]
+    NOTES:
+
+────────────────────────────────────────────────────────────────────────────────
+
+J2. Which INSTITUTION REPORTS are required in MVP1?
+    Rate each as M1 (MVP1), M2 (MVP2), or DEF (defer):
+
+    Exam Summary Report (aggregate stats: avg score, pass/fail, etc.)  [✔]
+    Candidate-Level Report / Rank List (per-candidate scores, rank)    [✔]
+    Question-Level Analysis Report (per-question attempt/correct rate) [✔]
+    Proctoring / Integrity Report (per-candidate event counts)         [ ]
+
+    NOTES: All ticked ones required in M1.
+
+────────────────────────────────────────────────────────────────────────────────
+
+J3. Must REPORT EXPORT (CSV and PDF download) be available in MVP1?
+
+    [✔] Yes — institutions need downloadable reports from day 1
+    [ ] Partial — CSV export only in MVP1; PDF in MVP2
+    [ ] No — on-screen reports are sufficient for MVP1; export in MVP2
+
+    YOUR ANSWER: [ ]
+    NOTES:
+
+────────────────────────────────────────────────────────────────────────────────
+
+J4. Must PDF CERTIFICATES OF COMPLETION be generated in MVP1?
+
+    [ ] Yes — required in MVP1
+    [✔] No — can be deferred to MVP2
+
+    YOUR ANSWER: [M2]
+    NOTES: Certification of Completion can wait for MVP 2, not for the mock exam.
+
+================================================================================
+SECTION K — ADMIN LIVE MONITORING
+================================================================================
+
+K1. Must the LIVE MONITORING DASHBOARD (real-time candidate status table,
+    aggregate stats panel) exist in MVP1?
+
+    [ ] Yes — admin must be able to see who has started, is in progress,
+             disconnected, or completed, in real time, from MVP1
+    [✔] No — a simple post-exam report is sufficient for MVP1;
+             live monitoring in MVP2
+
+    YOUR ANSWER: [M2]
+    NOTES:
+
+────────────────────────────────────────────────────────────────────────────────
+
+K2. If live monitoring IS in MVP1, what level of detail is required?
+
+    Aggregate counts only (started / completed / not started)          [❌]
+    Per-candidate status table (name, status, question no., timer)     [❌]
+    Per-candidate proctoring risk score visible in the table           [❌]
+    Ability to view individual candidate activity log from dashboard   [❌]
+
+    Rate each as M1 (MVP1) or M2 (MVP2).
+    NOTES: MV2
+
+================================================================================
+SECTION L — NON-FUNCTIONAL REQUIREMENTS
+================================================================================
+
+L1. The PRD targets 20,000 concurrent users. Is this a hard MVP1
+    requirement, or can MVP1 launch with a lower scale target while
+    the architecture is proven?
+
+    [ ] 20,000 concurrent is a hard requirement even for MVP1
+    [ ] MVP1 can target a lower scale (e.g., 1,000–5,000 concurrent)
+             and scale up before a wider rollout
+    [✔] Specify your own target: ___5000___
+
+    Note: Designing for 20k from day 1 requires significant infrastructure
+    work (load testing, caching, horizontal scaling setup). Starting
+    at 5k and scaling is a common risk-reduction strategy.
+
+    YOUR ANSWER: [ Custom - upto 5k ]
+    NOTES: I want the code structure which is easy to handle scalable.
+
+────────────────────────────────────────────────────────────────────────────────
+
+L2. Must HTTPS / TLS enforcement, secure password hashing, and
+    rate limiting be in place for MVP1?
+
+    [✔] Yes — these are non-negotiable security baselines for MVP1
+    [ ] No — acceptable to defer for an internal prototype
+
+    YOUR ANSWER: [M1]
+    NOTES:
+
+────────────────────────────────────────────────────────────────────────────────
+
+L3. Must WCAG 2.1 accessibility compliance be achieved in MVP1?
+
+    [✔] Yes — required from day 1
+    [ ] No — basic usability is fine for MVP1; accessibility pass in MVP2
+
+    YOUR ANSWER: [M1]
+    NOTES:
+
+================================================================================
+SECTION M — TIMELINE TRADE-OFF QUESTIONS
+================================================================================
+
+M1. If you had to protect ONE feature area above all others for MVP1
+    — the one that, if missing, would make the product feel incomplete
+    or untrustworthy — what would it be?
+
+    [✔] The candidate exam experience (timer, question flow, integrity)
+    [✔] Session recovery (resilience against disconnections)
+    [ ] Admin monitoring + exam controls (pause, extend, force-close)
+    [✔] Results and reporting (scores, rank list, downloadable reports)
+    [ ] Other: ___________
+
+    YOUR ANSWER: [ ]
+    NOTES: All ticked are required in M1
+
+────────────────────────────────────────────────────────────────────────────────
+
+M2. If you had to REMOVE ONE feature area entirely from MVP1 to save
+    time, which would you sacrifice first?
+
+    [✔] Super Admin dashboard (can manually manage institutions)
+    [ ] Invigilator as a distinct role (Institution Admin covers it)
+    [ ] Question bank reuse across exams
+    [✔] Bulk CSV question import
+    [✔] Session recovery (accept that disconnections = lost attempt in MVP1)
+    [✔] Advanced reports (keep only rank list; drop question analysis)
+    [ ] PDF certificates
+    [ ] Other: ___________
+
+    YOUR ANSWER: [ ]
+    NOTES: All ticked in MVP 1, PDF certificates are required in final exam not in first mock test.
+
+────────────────────────────────────────────────────────────────────────────────
+
+M3. The 10-day plan covers end-to-end: design → build → test → deploy.
+    How would you prefer to split the two waves?
+
+    [ ] MVP1 in 7 days (lean core), MVP2 in the remaining 3 days
+    [ ] MVP1 in 6 days, MVP2 in 4 days
+    [✔] MVP1 in 8 days (more complete), MVP2 as a follow-on sprint
+    [ ] Other: ___________
+
+    YOUR ANSWER: [ 1st Sprint only for MVP 1]
+    NOTES:
+
+────────────────────────────────────────────────────────────────────────────────
+
+M4. How should QUALITY be prioritized relative to FEATURE COMPLETENESS
+    for MVP1?
+
+    [✔] Fewer features, but each feature is fully tested and polished
+    [ ] More features shipped, with known rough edges documented as
+             tech debt
+    [ ] Other: ___________
+
+    YOUR ANSWER: [ ]
+    NOTES:
+
+================================================================================
+END OF QUESTIONNAIRE
+================================================================================
+
+NEXT STEP
+─────────
+Once you return this with your answers, I will:
+  1. Finalize the MVP1 vs MVP2 feature split.
+  2. Update the PRD with version tags [MVP1] / [MVP2] per requirement.
+  3. Produce a 10-day sprint plan with daily milestones.
+================================================================================
