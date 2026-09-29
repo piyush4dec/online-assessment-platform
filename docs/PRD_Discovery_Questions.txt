@@ -1,0 +1,151 @@
+================================================================================
+CHALKNBOARD — PRD DISCOVERY QUESTIONS
+Product Manager: ChalkNBoard Online Assessment Platform
+Date: 29 September 2026
+================================================================================
+
+Instructions: Please provide your answers inline after each question.
+             Use [ANSWER: your response here] format or simply write below each question.
+
+================================================================================
+1. PRODUCT SCOPE & PHASE
+================================================================================
+
+Q1.1: Is this PRD for building the platform from scratch, or for a specific client delivery / MVP?
+ANSWER: I am building this as my learning project from scratch, for building a strong grasp on System Design. ChalkNBoard is just a name given.
+I want to scale this project for high number of concurrent users. Typically, to start with around 5k users, for a mid level school or some professional institutes.
+
+
+Q1.2: What is your target go-live date for the first live assessment?
+ANSWER: I want to close this project in 10 days (at max). With full stack development.
+
+================================================================================
+2. QUESTION TYPES
+================================================================================
+
+Q2.1: The proposal mentions MCQs with 4 options — will the platform only support MCQs, or do you also need:
+
+  a) Multi-select (more than one correct answer)?
+     ANSWER: Yes (Generally MCQs to start with, with multiple selects, if needed)
+
+  b) True/False?
+     ANSWER: Yes
+
+  c) Descriptive / short answer (manually evaluated)?
+     ANSWER: Not Now (But we may have this capability extended to the system).
+
+  d) Numerical answer type?
+     ANSWER: How is it different than above 3 options?
+
+================================================================================
+3. TIMED QUESTIONS
+================================================================================
+
+Q3.1: Is the timer per question (each question has its own timer), per section, or overall exam timer?
+ANSWER: Umbrella timer at test level, and at each question.
+
+Q3.2: What happens when a question timer expires — does it auto-submit and move to the next question,
+      or just lock that question?
+ANSWER: Marked as unanswered. (0 marks for that)
+
+================================================================================
+4. CANDIDATE ONBOARDING & IDENTITY
+================================================================================
+
+Q4.1: How are candidates registered — bulk CSV upload by admin, self-registration, or both?
+ANSWER: Bulk upload, through an admin portal, typically managed by Institute admin personnel.
+
+Q4.2: Is there any identity verification at login?
+      (e.g., OTP on email, Aadhaar verification, video proctoring login, etc.)
+ANSWER: OTP on email. (Not a burning requirement, but must have a provision for integration)
+
+Q4.3: Should candidates be able to attempt the exam on mobile, or is it desktop-only?
+ANSWER: Desktop only
+
+================================================================================
+5. PROCTORING & INTEGRITY
+================================================================================
+
+Q5.1: The proposal mentions "examination activity is recorded" — does this mean:
+
+  a) Tab-switch / focus-loss detection?
+     ANSWER: Yes
+
+  b) Webcam / video proctoring?
+     ANSWER: No
+
+  c) Screen recording?
+     ANSWER: Maybe (not immediately)
+
+  d) Or just server-side event logging?
+     ANSWER: What does this mean?
+
+Q5.2: Is there a requirement for full-screen / kiosk mode lockdown during the exam?
+ANSWER: Yes, dont want candidate to go out of focus, and look around for the answers for better integrity from candidates.
+
+================================================================================
+6. ADMIN & ROLES
+================================================================================
+
+Q6.1: Who creates exam questions — does the institution (client) upload them, or does
+      ChalkNBoard's admin team configure them on the client's behalf?
+ANSWER: Institution admin.
+
+Q6.2: Do you need multi-level admin roles?
+      (e.g., Super Admin → Institution Admin → Invigilator)
+ANSWER: Yes, maybe (institution admin and invigilator may be a single person), How it could differ from each other.
+
+Q6.3: Should the admin be able to pause or extend a live exam in emergency situations?
+ANSWER: Yes.
+
+================================================================================
+7. RESULTS & REPORTING
+================================================================================
+
+Q7.1: Should candidates see their results immediately after the exam, or after a scheduled release?
+ANSWER: Immediately. This would require the system to know the answers upfront during the test creation.
+
+Q7.2: For mock exams, should correct answers and explanations be shown to candidates post-attempt?
+ANSWER: No, can be made configurable during test creation.
+
+Q7.3: What reports does the institution need?
+      (e.g., rank list, percentile, section-wise scores, downloadable PDF certificates, etc.)
+ANSWER: All of the above.
+
+================================================================================
+8. RECOVERY FLOW
+================================================================================
+
+Q8.1: Who authorizes session recovery — does the candidate self-serve, or does an admin approve it?
+ANSWER: institute admin
+
+Q8.2: Is there a maximum number of recovery attempts allowed per candidate?
+ANSWER: 3
+
+Q8.3: What is the grace window for reconnecting before the session is considered abandoned?
+ANSWER: Explain this question?
+
+================================================================================
+9. SCALE & INFRASTRUCTURE
+================================================================================
+
+Q9.1: What is the maximum expected concurrent users in the first phase?
+ANSWER: 20k
+
+Q9.2: Is the platform multi-tenant (multiple institutions on one platform) or dedicated per client?
+ANSWER: Multi-tenant (Want to save on cloud infra). Have to cut down on the infra cost significantly.
+
+================================================================================
+10. COMMERCIAL & BUSINESS
+================================================================================
+
+Q10.1: Is the pricing model in the proposal final, or is it still being iterated?
+ANSWER: Ignore the pricing model.
+
+Q10.2: Will ChalkNBoard have a self-serve portal for institutions to sign up and pay,
+       or is it a sales-led / manual onboarding model?
+ANSWER: No
+
+================================================================================
+END OF DISCOVERY QUESTIONS
+================================================================================
