@@ -1,6 +1,6 @@
 ================================================================================
 CHALKNBOARD — MVP1 vs MVP2 SCOPING QUESTIONNAIRE
-Purpose : Prioritise features across two release waves to meet the
+Purpose : Prioritize features across two release waves to meet the
           10-day time-to-market target without compromising quality.
 Date    : 29 September 2026
 ================================================================================
