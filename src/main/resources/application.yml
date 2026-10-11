@@ -1,0 +1,61 @@
+spring:
+  application:
+    name: chalknboard-api
+  threads:
+    virtual:
+      enabled: true
+  datasource:
+    url: ${DB_URL:jdbc:postgresql://localhost:5432/chalknboard}
+    username: ${DB_USERNAME:chalknboard}
+    password: ${DB_PASSWORD:chalknboard}
+  jpa:
+    open-in-view: false
+    hibernate:
+      ddl-auto: validate
+  flyway:
+    enabled: true
+  data:
+    redis:
+      host: ${REDIS_HOST:localhost}
+      port: ${REDIS_PORT:6379}
+  mail:
+    host: ${SMTP_HOST:localhost}
+    port: ${SMTP_PORT:1025}
+    username: ${SMTP_USERNAME:}
+    password: ${SMTP_PASSWORD:}
+
+server:
+  port: ${PORT:8080}
+
+chalknboard:
+  base-domain: ${BASE_DOMAIN:localhost}
+  mail:
+    from: ${MAIL_FROM:no-reply@chalknboard.com}
+    exam-base-url: ${EXAM_BASE_URL:http://localhost:3000}
+    admin-base-url: ${ADMIN_BASE_URL:http://localhost:3000}
+  jwt:
+    issuer: chalknboard
+    access-token-ttl: 15m
+    exam-token-ttl: 15m
+    # RS256 keys, base64-encoded DER (PKCS#8 private, X.509 public). Required — no silent defaults.
+    private-key: ${JWT_PRIVATE_KEY}
+    public-key: ${JWT_PUBLIC_KEY}
+  refresh:
+    ttl: 7d
+  rate-limit:
+    login-per-minute: 10
+    submit-per-minute: 60
+    api-per-minute: 300
+  reports:
+    dir: ${REPORTS_DIR:target/reports}
+    base-url: ${REPORTS_BASE_URL:http://localhost:8080/reports}
+
+management:
+  endpoints:
+    web:
+      exposure:
+        include: health,info,prometheus
+  endpoint:
+    health:
+      probes:
+        enabled: true

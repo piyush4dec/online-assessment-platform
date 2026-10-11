@@ -1,0 +1,13 @@
+package com.chalknboard.notification.domain;
+
+import java.time.Instant;
+import java.util.UUID;
+
+/** ACL port over the exam context: the display details a notification email needs. */
+public interface ExamDetailsPort {
+
+    ExamDetails details(UUID examId);
+
+    record ExamDetails(UUID examId, String name, Instant windowStartAt, Instant windowEndAt) {
+    }
+}

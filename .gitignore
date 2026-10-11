@@ -1,0 +1,15 @@
+# Build output
+target/
+out/
+
+# Compiled classes / archives
+*.class
+*.jar
+*.war
+*.ear
+
+# Logs
+*.log
+
+# macOS
+.DS_Store

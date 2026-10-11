@@ -1,0 +1,158 @@
+package com.chalknboard.exam.infra;
+
+import com.chalknboard.exam.application.ArchiveExamUseCase;
+import com.chalknboard.exam.application.CreateExamCommand;
+import com.chalknboard.exam.application.CreateExamUseCase;
+import com.chalknboard.exam.application.ExamResponse;
+import com.chalknboard.exam.application.ForceCloseExamUseCase;
+import com.chalknboard.exam.application.GetExamUseCase;
+import com.chalknboard.exam.application.PauseExamUseCase;
+import com.chalknboard.exam.application.PublishExamUseCase;
+import com.chalknboard.exam.application.ResumeExamUseCase;
+import com.chalknboard.exam.application.UpdateExamCommand;
+import com.chalknboard.exam.application.UpdateExamUseCase;
+import com.chalknboard.exam.domain.ExamConfig;
+import com.chalknboard.exam.domain.ExamState;
+import com.chalknboard.exam.domain.ExamType;
+import com.chalknboard.exam.domain.ExamWindow;
+import com.chalknboard.shared.domain.AuthPrincipal;
+import com.chalknboard.shared.domain.UserRole;
+import com.chalknboard.shared.infra.RequiresRole;
+import jakarta.validation.Valid;
+import jakarta.validation.constraints.NotBlank;
+import jakarta.validation.constraints.NotNull;
+import java.math.BigDecimal;
+import java.time.Instant;
+import java.util.List;
+import java.util.UUID;
+import org.springframework.http.HttpStatus;
+import org.springframework.security.core.annotation.AuthenticationPrincipal;
+import org.springframework.web.bind.annotation.GetMapping;
+import org.springframework.web.bind.annotation.PathVariable;
+import org.springframework.web.bind.annotation.PostMapping;
+import org.springframework.web.bind.annotation.PutMapping;
+import org.springframework.web.bind.annotation.RequestBody;
+import org.springframework.web.bind.annotation.RequestMapping;
+import org.springframework.web.bind.annotation.RequestParam;
+import org.springframework.web.bind.annotation.ResponseStatus;
+import org.springframework.web.bind.annotation.RestController;
+
+@RestController
+@RequestMapping("/api/v1/exams")
+@RequiresRole(UserRole.INSTITUTION_ADMIN)
+class ExamController {
+
+    record ExamConfigRequest(
+            int umbrellaDurationSecs,
+            int defaultQuestionSecs,
+            @NotNull BigDecimal marksPerCorrect,
+            boolean showScoreToCandidate,
+            boolean showCorrectAnswers,
+            boolean randomizeQuestions,
+            boolean randomizeOptions,
+            boolean allowRecovery,
+            int maxRecoveryAttempts,
+            int graceWindowSecs,
+            int disconnectTimeoutSecs,
+            boolean sendReminder) {
+
+        ExamConfig toDomain() {
+            return new ExamConfig(umbrellaDurationSecs, defaultQuestionSecs, marksPerCorrect,
+                    showScoreToCandidate, showCorrectAnswers, randomizeQuestions, randomizeOptions,
+                    allowRecovery, maxRecoveryAttempts, graceWindowSecs, disconnectTimeoutSecs, sendReminder);
+        }
+    }
+
+    record ExamWindowRequest(@NotNull Instant startAt, @NotNull Instant endAt) {
+    }
+
+    record CreateExamRequest(
+            @NotBlank String name,
+            @NotNull ExamType examType,
+            String instructions,
+            @NotNull @Valid ExamConfigRequest config,
+            @Valid ExamWindowRequest window) {
+    }
+
+    record UpdateExamRequest(
+            @NotBlank String name,
+            String instructions,
+            @NotNull @Valid ExamConfigRequest config,
+            @Valid ExamWindowRequest window) {
+    }
+
+    private final CreateExamUseCase create;
+    private final UpdateExamUseCase update;
+    private final GetExamUseCase get;
+    private final PublishExamUseCase publish;
+    private final PauseExamUseCase pause;
+    private final ResumeExamUseCase resume;
+    private final ForceCloseExamUseCase forceClose;
+    private final ArchiveExamUseCase archive;
+
+    ExamController(CreateExamUseCase create, UpdateExamUseCase update, GetExamUseCase get,
+                   PublishExamUseCase publish, PauseExamUseCase pause, ResumeExamUseCase resume,
+                   ForceCloseExamUseCase forceClose, ArchiveExamUseCase archive) {
+        this.create = create;
+        this.update = update;
+        this.get = get;
+        this.publish = publish;
+        this.pause = pause;
+        this.resume = resume;
+        this.forceClose = forceClose;
+        this.archive = archive;
+    }
+
+    @GetMapping
+    List<ExamResponse> list(@RequestParam(required = false) ExamState status) {
+        return get.list(status);
+    }
+
+    @PostMapping
+    @ResponseStatus(HttpStatus.CREATED)
+    ExamResponse create(@AuthenticationPrincipal AuthPrincipal principal,
+                        @Valid @RequestBody CreateExamRequest body) {
+        return create.create(new CreateExamCommand(body.name(), body.examType(), body.instructions(),
+                body.config().toDomain(), toWindow(body.window())), principal.subjectId());
+    }
+
+    @GetMapping("/{id}")
+    ExamResponse get(@PathVariable UUID id) {
+        return get.get(id);
+    }
+
+    @PutMapping("/{id}")
+    ExamResponse update(@PathVariable UUID id, @Valid @RequestBody UpdateExamRequest body) {
+        return update.update(id, new UpdateExamCommand(body.name(), body.instructions(),
+                body.config().toDomain(), toWindow(body.window())));
+    }
+
+    @PostMapping("/{id}/publish")
+    ExamResponse publish(@PathVariable UUID id) {
+        return publish.publish(id);
+    }
+
+    @PostMapping("/{id}/pause")
+    void pause(@PathVariable UUID id, @AuthenticationPrincipal AuthPrincipal principal) {
+        pause.pause(id, principal.subjectId());
+    }
+
+    @PostMapping("/{id}/resume")
+    void resume(@PathVariable UUID id, @AuthenticationPrincipal AuthPrincipal principal) {
+        resume.resume(id, principal.subjectId());
+    }
+
+    @PostMapping("/{id}/force-close")
+    void forceClose(@PathVariable UUID id, @AuthenticationPrincipal AuthPrincipal principal) {
+        forceClose.forceClose(id, principal.subjectId());
+    }
+
+    @PostMapping("/{id}/archive")
+    void archive(@PathVariable UUID id) {
+        archive.archive(id);
+    }
+
+    private static ExamWindow toWindow(ExamWindowRequest request) {
+        return request == null ? null : new ExamWindow(request.startAt(), request.endAt());
+    }
+}
