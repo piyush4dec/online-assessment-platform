@@ -1,15 +1,82 @@
+# ─────────────────────────────────────────────────────────────
 # Build output
+# ─────────────────────────────────────────────────────────────
 target/
 out/
+build/
+bin/
 
-# Compiled classes / archives
+# Compiled bytecode / archives
 *.class
 *.jar
 *.war
 *.ear
+*.nar
 
-# Logs
+# Keep the Maven wrapper jar if it is ever added
+!.mvn/wrapper/maven-wrapper.jar
+
+# ─────────────────────────────────────────────────────────────
+# Test & coverage reports
+# ─────────────────────────────────────────────────────────────
+surefire-reports/
+failsafe-reports/
+jacoco.exec
+*.exec
+
+# ─────────────────────────────────────────────────────────────
+# Logs & runtime data
+# ─────────────────────────────────────────────────────────────
 *.log
+logs/
+hs_err_pid*
+replay_pid*
+*.pid
 
-# macOS
+# H2 / local databases
+*.db
+*.mv.db
+*.trace.db
+
+# ─────────────────────────────────────────────────────────────
+# Secrets / local configuration
+# ─────────────────────────────────────────────────────────────
+.env
+.env.*
+!.env.example
+application-local.yml
+application-local.yaml
+application-local.properties
+*.local
+
+# ─────────────────────────────────────────────────────────────
+# IDE — IntelliJ
+# ─────────────────────────────────────────────────────────────
+*.iml
+.idea/workspace.xml
+.idea/tasks.xml
+.idea/usage.statistics.xml
+.idea/dictionaries/
+.idea/shelf/
+.idea/httpRequests/
+.idea/dataSources/
+.idea/dataSources.local.xml
+
+# ─────────────────────────────────────────────────────────────
+# IDE — VS Code / Eclipse
+# ─────────────────────────────────────────────────────────────
+.vscode/
+.classpath
+.project
+.settings/
+.metadata/
+
+# ─────────────────────────────────────────────────────────────
+# Editors / OS
+# ─────────────────────────────────────────────────────────────
+*.swp
+*.swo
+*~
 .DS_Store
+Thumbs.db
+desktop.ini
