@@ -24,7 +24,10 @@ COPY --from=builder --chown=app:app /app/target/*.jar app.jar
 USER app
 EXPOSE 8080
 
+# Container-friendly JVM defaults. Override at runtime with -e JAVA_OPTS="...".
+ENV JAVA_OPTS="-XX:MaxRAMPercentage=40 -XX:InitialRAMPercentage=15 -XX:MaxMetaspaceSize=192m -XX:ReservedCodeCacheSize=48m -XX:+UseSerialGC -XX:ActiveProcessorCount=2 -Xss512k -XX:TieredStopAtLevel=1"
+
 HEALTHCHECK --interval=15s --timeout=5s --start-period=90s --retries=20 \
     CMD wget -qO- http://localhost:8080/actuator/health | grep -q '"status":"UP"' || exit 1
 
-ENTRYPOINT ["java", "-jar", "app.jar"]
+ENTRYPOINT ["sh", "-c", "exec java $JAVA_OPTS -jar app.jar"]

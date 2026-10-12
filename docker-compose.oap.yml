@@ -49,6 +49,8 @@ services:
       context: .
       dockerfile: Dockerfile
     container_name: oap-backend
+    # Cap the container so the JVM is container-aware and sizes its heap to this limit (see JAVA_OPTS).
+    mem_limit: 640m
     depends_on:
       db:
         condition: service_healthy
@@ -71,6 +73,9 @@ services:
       CHALKNBOARD_CORS_ALLOWED_ORIGINS: http://localhost:3000
       DEV_SEED_ENABLED: "true"
       DEV_SEED_ADMIN_PASSWORD: ${DEV_SEED_ADMIN_PASSWORD:-changeme123}
+      # Smaller connection pool keeps both app and Postgres memory lower (request concurrency is
+      # served by virtual threads; the pool only bounds concurrent DB work).
+      SPRING_DATASOURCE_HIKARI_MAXIMUM_POOL_SIZE: "5"
     ports:
       - "8080:8080"
     networks: [oap-net]
