@@ -6,6 +6,10 @@ out/
 build/
 bin/
 
+# Source packages legitimately named "out" (hexagonal outbound ports/adapters): keep them tracked.
+!src/**/out/
+!src/**/out/**
+
 # Compiled bytecode / archives
 *.class
 *.jar
