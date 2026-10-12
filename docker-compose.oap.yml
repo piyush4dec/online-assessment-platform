@@ -97,6 +97,18 @@ services:
       - "3000:3000"
     networks: [oap-net]
 
+  # Static docs site: serves ./docs (e.g. the frontend usability guide).
+  #   http://localhost:8085/                          -> docs/index.html
+  #   http://localhost:8085/frontend-usability-guide.html
+  docs:
+    image: nginx:alpine
+    container_name: oap-docs
+    volumes:
+      - ./docs:/usr/share/nginx/html:ro
+    ports:
+      - "8085:80"
+    networks: [oap-net]
+
 volumes:
   oap_pg_data:
     name: oap_pg_data
