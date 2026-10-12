@@ -1,7 +1,7 @@
 package com.chalknboard.notification.infra;
 
 import com.chalknboard.candidate.application.CandidateNotificationUseCase;
-import com.chalknboard.exam.application.GetExamUseCase;
+import com.chalknboard.exam.domain.ports.in.GetExamUseCase;
 import com.chalknboard.notification.application.SendNotificationUseCase;
 import com.chalknboard.notification.domain.CandidateNotifyPort;
 import com.chalknboard.notification.domain.EmailGateway;

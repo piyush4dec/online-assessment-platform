@@ -1,7 +1,7 @@
-package com.chalknboard.exam.application;
+package com.chalknboard.exam.application.dto;
 
-import com.chalknboard.exam.domain.Exam;
-import com.chalknboard.exam.domain.ExamConfig;
+import com.chalknboard.exam.domain.model.Exam;
+import com.chalknboard.exam.domain.model.ExamConfig;
 import java.time.Instant;
 import java.util.UUID;
 

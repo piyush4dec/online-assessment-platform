@@ -1,4 +1,4 @@
-package com.chalknboard.exam.domain;
+package com.chalknboard.exam.domain.model;
 
 import com.chalknboard.shared.domain.BusinessRuleException;
 import java.time.Duration;

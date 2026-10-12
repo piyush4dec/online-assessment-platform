@@ -1,7 +1,7 @@
 package com.chalknboard.notification.infra;
 
-import com.chalknboard.exam.application.ExamResponse;
-import com.chalknboard.exam.application.GetExamUseCase;
+import com.chalknboard.exam.application.dto.ExamResponse;
+import com.chalknboard.exam.domain.ports.in.GetExamUseCase;
 import com.chalknboard.notification.domain.ExamDetailsPort;
 import java.util.UUID;
 

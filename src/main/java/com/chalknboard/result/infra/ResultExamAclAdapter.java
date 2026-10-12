@@ -1,8 +1,8 @@
 package com.chalknboard.result.infra;
 
-import com.chalknboard.exam.application.ExamResponse;
-import com.chalknboard.exam.application.GetExamUseCase;
-import com.chalknboard.exam.domain.ExamConfig;
+import com.chalknboard.exam.application.dto.ExamResponse;
+import com.chalknboard.exam.domain.ports.in.GetExamUseCase;
+import com.chalknboard.exam.domain.model.ExamConfig;
 import com.chalknboard.result.domain.ResultExamConfig;
 import com.chalknboard.result.domain.ResultExamPort;
 import java.util.UUID;

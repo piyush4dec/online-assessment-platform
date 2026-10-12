@@ -1,13 +1,25 @@
-package com.chalknboard.exam.application;
+package com.chalknboard.exam.application.usecase;
 
-import com.chalknboard.exam.domain.Exam;
-import com.chalknboard.exam.domain.ExamDependencies.CandidateCountPort;
-import com.chalknboard.exam.domain.ExamDependencies.QuestionCountPort;
-import com.chalknboard.exam.domain.ExamDependencies.SessionLifecyclePort;
-import com.chalknboard.exam.domain.ExamRepository;
-import com.chalknboard.exam.domain.ExamState;
-import com.chalknboard.exam.domain.ExamStateCache;
-import com.chalknboard.exam.domain.ExamWindow;
+import com.chalknboard.exam.application.dto.CreateExamCommand;
+import com.chalknboard.exam.application.dto.ExamResponse;
+import com.chalknboard.exam.application.dto.UpdateExamCommand;
+import com.chalknboard.exam.domain.model.Exam;
+import com.chalknboard.exam.domain.model.ExamState;
+import com.chalknboard.exam.domain.model.ExamWindow;
+import com.chalknboard.exam.domain.ports.in.ArchiveExamUseCase;
+import com.chalknboard.exam.domain.ports.in.CreateExamUseCase;
+import com.chalknboard.exam.domain.ports.in.ExamSchedulerUseCase;
+import com.chalknboard.exam.domain.ports.in.ForceCloseExamUseCase;
+import com.chalknboard.exam.domain.ports.in.GetExamUseCase;
+import com.chalknboard.exam.domain.ports.in.PauseExamUseCase;
+import com.chalknboard.exam.domain.ports.in.PublishExamUseCase;
+import com.chalknboard.exam.domain.ports.in.ResumeExamUseCase;
+import com.chalknboard.exam.domain.ports.in.UpdateExamUseCase;
+import com.chalknboard.exam.domain.ports.out.ExamDependencies.CandidateCountPort;
+import com.chalknboard.exam.domain.ports.out.ExamDependencies.QuestionCountPort;
+import com.chalknboard.exam.domain.ports.out.ExamDependencies.SessionLifecyclePort;
+import com.chalknboard.exam.domain.ports.out.ExamRepository;
+import com.chalknboard.exam.domain.ports.out.ExamStateCache;
 import com.chalknboard.shared.domain.AppClock;
 import com.chalknboard.shared.domain.BusinessRuleException;
 import com.chalknboard.shared.domain.JobQueue;
@@ -19,15 +31,12 @@ import java.time.Instant;
 import java.util.Comparator;
 import java.util.List;
 import java.util.Map;
+import java.util.Optional;
 import java.util.Objects;
 import java.util.UUID;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
-/**
- * Orchestrates exam lifecycle use cases. Business rules live in the {@link Exam} aggregate; this class
- * loads, delegates, persists, keeps the Redis state cache in step, and triggers cross-context work.
- */
 @Service
 @Transactional
 public class ExamApplicationService implements CreateExamUseCase, UpdateExamUseCase, GetExamUseCase,
@@ -100,7 +109,7 @@ public class ExamApplicationService implements CreateExamUseCase, UpdateExamUseC
     }
 
     @Override
-    public ExamResponse publish(UUID examId) {
+    public void publish(UUID examId) {
         Exam exam = requireOwned(examId);
         if (exam.getStatus() != ExamState.DRAFT) {
             throw new BusinessRuleException("EXAM_NOT_IN_STATE_DRAFT");
@@ -118,7 +127,7 @@ public class ExamApplicationService implements CreateExamUseCase, UpdateExamUseC
         examRepository.save(exam);
         examStateCache.putState(examId, ExamState.PUBLISHED);
         jobQueue.enqueue(JobType.SEND_INVITATION_BATCH, Map.of("examId", examId.toString()));
-        return ExamResponse.from(exam, questions, candidates);
+
     }
 
     @Override

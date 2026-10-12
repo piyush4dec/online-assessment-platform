@@ -1,4 +1,4 @@
-package com.chalknboard.exam.domain;
+package com.chalknboard.exam.domain.model;
 
 public enum ExamType {
     MOCK,

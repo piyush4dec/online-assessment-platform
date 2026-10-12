@@ -1,6 +1,6 @@
 package com.chalknboard.question.infra;
 
-import com.chalknboard.exam.application.GetExamUseCase;
+import com.chalknboard.exam.domain.ports.in.GetExamUseCase;
 import com.chalknboard.question.domain.ExamEditabilityPort;
 import com.chalknboard.question.domain.QuestionRepository;
 import org.springframework.context.annotation.Bean;

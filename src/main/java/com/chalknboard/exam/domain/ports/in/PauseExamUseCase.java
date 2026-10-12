@@ -1,4 +1,4 @@
-package com.chalknboard.exam.application;
+package com.chalknboard.exam.domain.ports.in;
 
 import java.util.UUID;
 

@@ -1,10 +1,10 @@
 package com.chalknboard.session.infra;
 
-import com.chalknboard.exam.application.ExamResponse;
-import com.chalknboard.exam.application.GetExamUseCase;
-import com.chalknboard.exam.domain.ExamConfig;
-import com.chalknboard.exam.domain.ExamState;
-import com.chalknboard.exam.domain.ExamStateCache;
+import com.chalknboard.exam.application.dto.ExamResponse;
+import com.chalknboard.exam.domain.ports.in.GetExamUseCase;
+import com.chalknboard.exam.domain.model.ExamConfig;
+import com.chalknboard.exam.domain.model.ExamState;
+import com.chalknboard.exam.domain.ports.out.ExamStateCache;
 import com.chalknboard.session.domain.ExamRunState;
 import com.chalknboard.session.domain.ExamStatePort;
 import com.chalknboard.session.domain.SessionExamConfig;
@@ -26,14 +26,13 @@ class ExamStateAclAdapter implements ExamStatePort {
         this.cache = cache;
     }
 
-    @Override
+        @Override
     public ExamRunState getCurrentState(UUID examId) {
-        return cache.getState(examId)
-                .map(ExamStateAclAdapter::toRunState)
-                .orElseGet(() -> toRunState(ExamState.valueOf(exams.getForRuntime(examId).status())));
-    }
-
-    @Override
+        java.util.Optional<com.chalknboard.exam.domain.model.ExamState> opt = cache.getState(examId);
+        com.chalknboard.exam.domain.model.ExamState st = opt.orElseGet(
+                () -> com.chalknboard.exam.domain.model.ExamState.valueOf(exams.getForRuntime(examId).status()));
+        return toRunState(st);
+    }@Override
     public SessionExamConfig getConfig(UUID examId) {
         ExamConfig config = exams.getForRuntime(examId).config();
         return new SessionExamConfig(
@@ -58,7 +57,7 @@ class ExamStateAclAdapter implements ExamStatePort {
         return cache.getPausedAt(examId);
     }
 
-    private static ExamRunState toRunState(ExamState state) {
+    private static ExamRunState toRunState(com.chalknboard.exam.domain.model.ExamState state) {
         return switch (state) {
             case DRAFT, PUBLISHED, SCHEDULED, LIVE, PAUSED, COMPLETED, ARCHIVED -> ExamRunState.valueOf(state.name());
         };

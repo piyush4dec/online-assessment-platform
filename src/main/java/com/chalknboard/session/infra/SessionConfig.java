@@ -2,8 +2,8 @@ package com.chalknboard.session.infra;
 
 import com.chalknboard.candidate.domain.CandidateVerificationPort;
 import com.chalknboard.candidate.application.CandidateNotificationUseCase;
-import com.chalknboard.exam.application.GetExamUseCase;
-import com.chalknboard.exam.domain.ExamStateCache;
+import com.chalknboard.exam.domain.ports.in.GetExamUseCase;
+import com.chalknboard.exam.domain.ports.out.ExamStateCache;
 import com.chalknboard.question.application.QuestionQueryUseCase;
 import com.chalknboard.session.domain.AnswerRepository;
 import com.chalknboard.session.domain.CandidatePort;

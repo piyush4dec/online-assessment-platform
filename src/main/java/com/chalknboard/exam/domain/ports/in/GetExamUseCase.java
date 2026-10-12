@@ -1,6 +1,8 @@
-package com.chalknboard.exam.application;
+package com.chalknboard.exam.domain.ports.in;
 
-import com.chalknboard.exam.domain.ExamState;
+import com.chalknboard.exam.application.dto.ExamResponse;
+
+import com.chalknboard.exam.domain.model.ExamState;
 import java.util.List;
 import java.util.UUID;
 

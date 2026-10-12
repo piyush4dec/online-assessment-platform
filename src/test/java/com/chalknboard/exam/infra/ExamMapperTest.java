@@ -2,14 +2,17 @@ package com.chalknboard.exam.infra;
 
 import static org.assertj.core.api.Assertions.assertThat;
 
-import com.chalknboard.exam.domain.Exam;
-import com.chalknboard.exam.domain.ExamConfig;
-import com.chalknboard.exam.domain.ExamState;
-import com.chalknboard.exam.domain.ExamType;
-import com.chalknboard.exam.domain.ExamWindow;
+import com.chalknboard.exam.domain.model.Exam;
+import com.chalknboard.exam.domain.model.ExamConfig;
+import com.chalknboard.exam.domain.model.ExamState;
+import com.chalknboard.exam.domain.model.ExamType;
+import com.chalknboard.exam.domain.model.ExamWindow;
 import java.math.BigDecimal;
 import java.time.Instant;
 import java.util.UUID;
+
+import com.chalknboard.exam.infra.adapter.out.persistence.ExamEntity;
+import com.chalknboard.exam.infra.adapter.out.persistence.ExamMapper;
 import org.junit.jupiter.api.Test;
 
 class ExamMapperTest {

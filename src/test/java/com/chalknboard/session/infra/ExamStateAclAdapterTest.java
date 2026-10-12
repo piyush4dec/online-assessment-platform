@@ -5,11 +5,11 @@ import static org.assertj.core.api.Assertions.assertThatThrownBy;
 import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.when;
 
-import com.chalknboard.exam.application.ExamResponse;
-import com.chalknboard.exam.application.GetExamUseCase;
-import com.chalknboard.exam.domain.ExamConfig;
-import com.chalknboard.exam.domain.ExamState;
-import com.chalknboard.exam.domain.ExamStateCache;
+import com.chalknboard.exam.application.dto.ExamResponse;
+import com.chalknboard.exam.domain.ports.in.GetExamUseCase;
+import com.chalknboard.exam.domain.model.ExamConfig;
+import com.chalknboard.exam.domain.model.ExamState;
+import com.chalknboard.exam.domain.ports.out.ExamStateCache;
 import com.chalknboard.session.domain.ExamRunState;
 import com.chalknboard.session.domain.SessionExamConfig;
 import com.chalknboard.shared.domain.BusinessRuleException;

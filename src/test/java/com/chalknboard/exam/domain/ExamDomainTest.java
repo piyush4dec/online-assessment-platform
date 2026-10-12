@@ -3,6 +3,7 @@ package com.chalknboard.exam.domain;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
+import com.chalknboard.exam.domain.model.*;
 import com.chalknboard.shared.domain.BusinessRuleException;
 import java.math.BigDecimal;
 import java.time.Duration;

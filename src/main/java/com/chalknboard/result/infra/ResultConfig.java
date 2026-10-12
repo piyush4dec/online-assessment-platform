@@ -2,7 +2,7 @@ package com.chalknboard.result.infra;
 
 import com.chalknboard.candidate.application.CandidateCountUseCase;
 import com.chalknboard.candidate.application.CandidateRosterUseCase;
-import com.chalknboard.exam.application.GetExamUseCase;
+import com.chalknboard.exam.domain.ports.in.GetExamUseCase;
 import com.chalknboard.question.application.QuestionQueryUseCase;
 import com.chalknboard.result.domain.ReportCandidatePort;
 import com.chalknboard.result.domain.ReportFormatter;

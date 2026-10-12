@@ -1,20 +1,20 @@
-package com.chalknboard.exam.infra;
+package com.chalknboard.exam.infra.adapter.in.rest;
 
-import com.chalknboard.exam.application.ArchiveExamUseCase;
-import com.chalknboard.exam.application.CreateExamCommand;
-import com.chalknboard.exam.application.CreateExamUseCase;
-import com.chalknboard.exam.application.ExamResponse;
-import com.chalknboard.exam.application.ForceCloseExamUseCase;
-import com.chalknboard.exam.application.GetExamUseCase;
-import com.chalknboard.exam.application.PauseExamUseCase;
-import com.chalknboard.exam.application.PublishExamUseCase;
-import com.chalknboard.exam.application.ResumeExamUseCase;
-import com.chalknboard.exam.application.UpdateExamCommand;
-import com.chalknboard.exam.application.UpdateExamUseCase;
-import com.chalknboard.exam.domain.ExamConfig;
-import com.chalknboard.exam.domain.ExamState;
-import com.chalknboard.exam.domain.ExamType;
-import com.chalknboard.exam.domain.ExamWindow;
+import com.chalknboard.exam.domain.ports.in.ArchiveExamUseCase;
+import com.chalknboard.exam.application.dto.CreateExamCommand;
+import com.chalknboard.exam.domain.ports.in.CreateExamUseCase;
+import com.chalknboard.exam.application.dto.ExamResponse;
+import com.chalknboard.exam.domain.ports.in.ForceCloseExamUseCase;
+import com.chalknboard.exam.domain.ports.in.GetExamUseCase;
+import com.chalknboard.exam.domain.ports.in.PauseExamUseCase;
+import com.chalknboard.exam.domain.ports.in.PublishExamUseCase;
+import com.chalknboard.exam.domain.ports.in.ResumeExamUseCase;
+import com.chalknboard.exam.application.dto.UpdateExamCommand;
+import com.chalknboard.exam.domain.ports.in.UpdateExamUseCase;
+import com.chalknboard.exam.domain.model.ExamConfig;
+import com.chalknboard.exam.domain.model.ExamState;
+import com.chalknboard.exam.domain.model.ExamType;
+import com.chalknboard.exam.domain.model.ExamWindow;
 import com.chalknboard.shared.domain.AuthPrincipal;
 import com.chalknboard.shared.domain.UserRole;
 import com.chalknboard.shared.infra.RequiresRole;
@@ -40,7 +40,7 @@ import org.springframework.web.bind.annotation.RestController;
 @RestController
 @RequestMapping("/api/v1/exams")
 @RequiresRole(UserRole.INSTITUTION_ADMIN)
-class ExamController {
+public class ExamController {
 
     record ExamConfigRequest(
             int umbrellaDurationSecs,
@@ -90,7 +90,7 @@ class ExamController {
     private final ForceCloseExamUseCase forceClose;
     private final ArchiveExamUseCase archive;
 
-    ExamController(CreateExamUseCase create, UpdateExamUseCase update, GetExamUseCase get,
+    public ExamController(CreateExamUseCase create, UpdateExamUseCase update, GetExamUseCase get,
                    PublishExamUseCase publish, PauseExamUseCase pause, ResumeExamUseCase resume,
                    ForceCloseExamUseCase forceClose, ArchiveExamUseCase archive) {
         this.create = create;
@@ -128,8 +128,8 @@ class ExamController {
     }
 
     @PostMapping("/{id}/publish")
-    ExamResponse publish(@PathVariable UUID id) {
-        return publish.publish(id);
+    void publish(@PathVariable UUID id) {
+        publish.publish(id);
     }
 
     @PostMapping("/{id}/pause")

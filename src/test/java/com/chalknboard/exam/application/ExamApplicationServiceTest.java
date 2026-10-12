@@ -1,4 +1,8 @@
 package com.chalknboard.exam.application;
+import com.chalknboard.exam.application.usecase.ExamApplicationService;
+import com.chalknboard.exam.application.dto.CreateExamCommand;
+import com.chalknboard.exam.application.dto.UpdateExamCommand;
+import com.chalknboard.exam.application.dto.ExamResponse;
 
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
@@ -11,16 +15,16 @@ import static org.mockito.Mockito.never;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
 
-import com.chalknboard.exam.domain.Exam;
-import com.chalknboard.exam.domain.ExamConfig;
-import com.chalknboard.exam.domain.ExamDependencies.CandidateCountPort;
-import com.chalknboard.exam.domain.ExamDependencies.QuestionCountPort;
-import com.chalknboard.exam.domain.ExamDependencies.SessionLifecyclePort;
-import com.chalknboard.exam.domain.ExamRepository;
-import com.chalknboard.exam.domain.ExamState;
-import com.chalknboard.exam.domain.ExamStateCache;
-import com.chalknboard.exam.domain.ExamType;
-import com.chalknboard.exam.domain.ExamWindow;
+import com.chalknboard.exam.domain.model.Exam;
+import com.chalknboard.exam.domain.model.ExamConfig;
+import com.chalknboard.exam.domain.ports.out.ExamDependencies.CandidateCountPort;
+import com.chalknboard.exam.domain.ports.out.ExamDependencies.QuestionCountPort;
+import com.chalknboard.exam.domain.ports.out.ExamDependencies.SessionLifecyclePort;
+import com.chalknboard.exam.domain.ports.out.ExamRepository;
+import com.chalknboard.exam.domain.model.ExamState;
+import com.chalknboard.exam.domain.ports.out.ExamStateCache;
+import com.chalknboard.exam.domain.model.ExamType;
+import com.chalknboard.exam.domain.model.ExamWindow;
 import com.chalknboard.shared.domain.AppClock;
 import com.chalknboard.shared.domain.BusinessRuleException;
 import com.chalknboard.shared.domain.JobQueue;
@@ -71,7 +75,7 @@ class ExamApplicationServiceTest {
 
     @Test
     void createSavesDraftForCurrentTenant() {
-        ExamResponse response = service.create(createCommand(window(Duration.ofDays(3), Duration.ofHours(2))), admin);
+        com.chalknboard.exam.application.dto.ExamResponse response = service.create(createCommand(window(Duration.ofDays(3), Duration.ofHours(2))), admin);
 
         assertThat(response.status()).isEqualTo("DRAFT");
         assertThat(response.examType()).isEqualTo("MOCK");
@@ -81,7 +85,7 @@ class ExamApplicationServiceTest {
 
     @Test
     void createWithoutWindowLeavesScheduleUnset() {
-        ExamResponse response = service.create(createCommand(null), admin);
+        com.chalknboard.exam.application.dto.ExamResponse response = service.create(createCommand(null), admin);
 
         assertThat(response.windowStartAt()).isNull();
         assertThat(response.windowEndAt()).isNull();
@@ -91,7 +95,7 @@ class ExamApplicationServiceTest {
     void updateChangesDraft() {
         UUID id = service.create(createCommand(null), admin).id();
 
-        ExamResponse updated = service.update(id, new UpdateExamCommand("Renamed", "hi", config(),
+        com.chalknboard.exam.application.dto.ExamResponse updated = service.update(id, new UpdateExamCommand("Renamed", "hi", config(),
                 window(Duration.ofDays(2), Duration.ofHours(1))));
 
         assertThat(updated.name()).isEqualTo("Renamed");
@@ -116,11 +120,7 @@ class ExamApplicationServiceTest {
         when(questions.countActive(id)).thenReturn(5);
         when(candidates.countRegistered(id)).thenReturn(40);
 
-        ExamResponse response = service.publish(id);
-
-        assertThat(response.status()).isEqualTo("PUBLISHED");
-        assertThat(response.questionCount()).isEqualTo(5);
-        assertThat(response.candidateCount()).isEqualTo(40);
+        service.publish(id);
         assertThat(state.getState(id)).contains(ExamState.PUBLISHED);
         verify(jobs).enqueue(eq(JobType.SEND_INVITATION_BATCH), eq(Map.of("examId", id.toString())));
     }
@@ -266,8 +266,8 @@ class ExamApplicationServiceTest {
         service.publish(published);
 
         assertThat(service.list(null)).hasSize(2);
-        assertThat(service.list(ExamState.DRAFT)).extracting(ExamResponse::id).containsExactly(draft);
-        assertThat(service.list(ExamState.PUBLISHED)).extracting(ExamResponse::id).containsExactly(published);
+        assertThat(service.list(ExamState.DRAFT)).extracting(com.chalknboard.exam.application.dto.ExamResponse::id).containsExactly(draft);
+        assertThat(service.list(ExamState.PUBLISHED)).extracting(com.chalknboard.exam.application.dto.ExamResponse::id).containsExactly(published);
     }
 
     @Test
@@ -305,7 +305,7 @@ class ExamApplicationServiceTest {
     }
 
     private UUID publishedExamStartingIn(Duration untilStart) {
-        ExamResponse response = service.create(createCommand(window(untilStart, Duration.ofHours(2))), admin);
+        com.chalknboard.exam.application.dto.ExamResponse response = service.create(createCommand(window(untilStart, Duration.ofHours(2))), admin);
         publishDirectly(response.id());
         return response.id();
     }

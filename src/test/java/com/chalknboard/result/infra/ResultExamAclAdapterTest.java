@@ -2,10 +2,10 @@ package com.chalknboard.result.infra;
 
 import static org.assertj.core.api.Assertions.assertThat;
 
-import com.chalknboard.exam.application.ExamResponse;
-import com.chalknboard.exam.application.GetExamUseCase;
-import com.chalknboard.exam.domain.ExamConfig;
-import com.chalknboard.exam.domain.ExamState;
+import com.chalknboard.exam.application.dto.ExamResponse;
+import com.chalknboard.exam.domain.ports.in.GetExamUseCase;
+import com.chalknboard.exam.domain.model.ExamConfig;
+import com.chalknboard.exam.domain.model.ExamState;
 import com.chalknboard.result.domain.ResultExamConfig;
 import java.math.BigDecimal;
 import java.util.List;
