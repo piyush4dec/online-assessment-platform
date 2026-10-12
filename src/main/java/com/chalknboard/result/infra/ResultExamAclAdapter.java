@@ -1,35 +1,38 @@
 package com.chalknboard.result.infra;
 
-import com.chalknboard.exam.application.dto.ExamResponse;
-import com.chalknboard.exam.domain.ports.in.GetExamUseCase;
 import com.chalknboard.exam.domain.model.ExamConfig;
+import com.chalknboard.exam.domain.ports.in.ExamQueryPort;
 import com.chalknboard.result.domain.ResultExamConfig;
 import com.chalknboard.result.domain.ResultExamPort;
+import com.chalknboard.shared.domain.ResourceNotFoundException;
 import java.util.UUID;
 
-/** ACL adapter over the exam context. Uses the tenant-free runtime read (the worker has no tenant). */
+/**
+ * ACL adapter over the exam context. Uses the tenant-free {@link ExamQueryPort} runtime view: the
+ * scoring worker has no tenant. Admin report reads use the tenant-scoped status check for visibility.
+ */
 class ResultExamAclAdapter implements ResultExamPort {
 
-    private final GetExamUseCase exams;
+    private final ExamQueryPort exams;
 
-    ResultExamAclAdapter(GetExamUseCase exams) {
+    ResultExamAclAdapter(ExamQueryPort exams) {
         this.exams = exams;
     }
 
     @Override
     public ResultExamConfig getConfig(UUID examId) {
-        ExamConfig config = exams.getForRuntime(examId).config();
+        ExamConfig config = exams.runtimeView(examId).config();
         return new ResultExamConfig(config.marksPerCorrect(), config.showCorrectAnswers());
     }
 
     @Override
     public String examName(UUID examId) {
-        return exams.getForRuntime(examId).name();
+        return exams.runtimeView(examId).name();
     }
 
     @Override
     public void assertVisible(UUID examId) {
-        // Tenant-scoped read: throws if the caller's tenant does not own the exam.
-        exams.get(examId);
+        exams.statusForCurrentTenant(examId)
+                .orElseThrow(() -> new ResourceNotFoundException("Exam", examId));
     }
 }

@@ -1,0 +1,12 @@
+# Build context for the backend image (repo root). Keep it lean.
+.git
+.idea
+.gitignore
+*.iml
+target
+docs
+frontend
+docker
+docker-compose*.yml
+Dockerfile
+*.md

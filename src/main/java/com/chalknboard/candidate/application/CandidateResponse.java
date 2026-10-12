@@ -13,7 +13,8 @@ public record CandidateResponse(
         String rollNumber,
         String section,
         String status,
-        Instant inviteSentAt
+        Instant inviteSentAt,
+        String inviteToken
 ) {
 
     public static CandidateResponse from(ExamCandidate candidate) {
@@ -25,6 +26,7 @@ public record CandidateResponse(
                 candidate.getRollNumber(),
                 candidate.getSection(),
                 candidate.getStatus().name(),
-                candidate.getInviteSentAt());
+                candidate.getInviteSentAt(),
+                candidate.getInviteToken() == null ? null : candidate.getInviteToken().value());
     }
 }

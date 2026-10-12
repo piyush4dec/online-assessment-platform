@@ -2,7 +2,7 @@ package com.chalknboard.session.infra;
 
 import com.chalknboard.candidate.domain.CandidateVerificationPort;
 import com.chalknboard.candidate.application.CandidateNotificationUseCase;
-import com.chalknboard.exam.domain.ports.in.GetExamUseCase;
+import com.chalknboard.exam.domain.ports.in.ExamQueryPort;
 import com.chalknboard.exam.domain.ports.out.ExamStateCache;
 import com.chalknboard.question.application.QuestionQueryUseCase;
 import com.chalknboard.session.domain.AnswerRepository;
@@ -41,7 +41,7 @@ class SessionConfig {
     }
 
     @Bean
-    ExamStatePort examStatePort(GetExamUseCase exams, ExamStateCache examStateCache) {
+    ExamStatePort examStatePort(ExamQueryPort exams, ExamStateCache examStateCache) {
         return new ExamStateAclAdapter(exams, examStateCache);
     }
 

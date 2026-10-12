@@ -59,7 +59,7 @@ class CandidateControllerTest {
     @Test
     void registerReturns201() throws Exception {
         when(register.register(eq(exam), any())).thenReturn(
-                new CandidateResponse(UUID.randomUUID(), "Asha", "Rao", "asha@example.com", "CS-01", "A", "REGISTERED", null));
+                new CandidateResponse(UUID.randomUUID(), "Asha", "Rao", "asha@example.com", "CS-01", "A", "REGISTERED", null, null));
 
         mvc.perform(post("/api/v1/exams/" + exam + "/candidates")
                         .contentType("application/json")

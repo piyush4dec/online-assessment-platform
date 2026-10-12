@@ -5,17 +5,15 @@ import static org.assertj.core.api.Assertions.assertThatThrownBy;
 import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.when;
 
-import com.chalknboard.exam.application.dto.ExamResponse;
-import com.chalknboard.exam.domain.ports.in.GetExamUseCase;
 import com.chalknboard.exam.domain.model.ExamConfig;
 import com.chalknboard.exam.domain.model.ExamState;
+import com.chalknboard.exam.domain.ports.in.ExamQueryPort;
 import com.chalknboard.exam.domain.ports.out.ExamStateCache;
 import com.chalknboard.session.domain.ExamRunState;
 import com.chalknboard.session.domain.SessionExamConfig;
 import com.chalknboard.shared.domain.BusinessRuleException;
 import com.chalknboard.shared.domain.ResourceNotFoundException;
 import java.math.BigDecimal;
-import java.util.List;
 import java.util.Optional;
 import java.util.UUID;
 import org.junit.jupiter.api.Test;
@@ -40,14 +38,14 @@ class ExamStateAclAdapterTest {
     @Test
     void currentStateFallsBackToTheDatabase() {
         when(cache.getState(EXAM)).thenReturn(Optional.empty());
-        exams.response = response("LIVE");
+        exams.state = ExamState.LIVE;
 
         assertThat(adapter.getCurrentState(EXAM)).isEqualTo(ExamRunState.LIVE);
     }
 
     @Test
     void configIsMappedToTheSessionLocalRecord() {
-        exams.response = response("LIVE");
+        exams.state = ExamState.LIVE;
 
         SessionExamConfig mapped = adapter.getConfig(EXAM);
 
@@ -76,31 +74,22 @@ class ExamStateAclAdapterTest {
         assertThat(adapter.getPausedAt(EXAM)).contains(123L);
     }
 
-    private static ExamResponse response(String status) {
-        return new ExamResponse(EXAM, "Midterm", "MULTIPLE_CHOICE", status, "instructions",
-                null, null, CONFIG, 10, 5);
-    }
+    static class FakeExams implements ExamQueryPort {
 
-    static class FakeExams implements GetExamUseCase {
-
-        ExamResponse response;
+        ExamState state;
+        ExamConfig config = CONFIG;
 
         @Override
-        public ExamResponse get(UUID examId) {
-            return response;
+        public Optional<ExamState> statusForCurrentTenant(UUID examId) {
+            return Optional.ofNullable(state);
         }
 
         @Override
-        public List<ExamResponse> list(ExamState statusFilter) {
-            return List.of();
-        }
-
-        @Override
-        public ExamResponse getForRuntime(UUID examId) {
-            if (response == null) {
+        public ExamRuntimeView runtimeView(UUID examId) {
+            if (state == null) {
                 throw new ResourceNotFoundException("Exam", examId);
             }
-            return response;
+            return new ExamRuntimeView(examId, "Midterm", state, config, null, null);
         }
     }
 }

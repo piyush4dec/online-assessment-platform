@@ -1,0 +1,102 @@
+# Local end-to-end stack for the current ChalkNBoard assessment platform (backend + new frontend).
+# Distinct project name and images so it can run alongside the legacy "chalknboard" stack.
+#
+#   docker compose --env-file docker/.env -f docker-compose.oap.yml up --build
+#
+# Host ports: frontend http://localhost:3000, API http://localhost:8080, Mailpit http://localhost:8025
+name: oap
+
+services:
+  db:
+    image: postgres:16-alpine
+    container_name: oap-db
+    environment:
+      POSTGRES_DB: chalknboard
+      POSTGRES_USER: chalknboard
+      POSTGRES_PASSWORD: chalknboard
+    volumes:
+      - oap_pg_data:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U chalknboard -d chalknboard"]
+      interval: 5s
+      timeout: 5s
+      retries: 20
+    networks: [oap-net]
+
+  redis:
+    image: redis:7-alpine
+    container_name: oap-redis
+    healthcheck:
+      test: ["CMD", "redis-cli", "ping"]
+      interval: 5s
+      timeout: 3s
+      retries: 20
+    networks: [oap-net]
+
+  mailpit:
+    image: axllent/mailpit:latest
+    container_name: oap-mailpit
+    environment:
+      MP_SMTP_AUTH_ACCEPT_ANY: "1"
+      MP_SMTP_AUTH_ALLOW_INSECURE: "1"
+    ports:
+      - "8025:8025"
+    networks: [oap-net]
+
+  backend:
+    image: oap-backend:local
+    build:
+      context: .
+      dockerfile: Dockerfile
+    container_name: oap-backend
+    depends_on:
+      db:
+        condition: service_healthy
+      redis:
+        condition: service_healthy
+      mailpit:
+        condition: service_started
+    environment:
+      DB_URL: jdbc:postgresql://db:5432/chalknboard
+      DB_USERNAME: chalknboard
+      DB_PASSWORD: chalknboard
+      REDIS_HOST: redis
+      REDIS_PORT: "6379"
+      SMTP_HOST: mailpit
+      SMTP_PORT: "1025"
+      JWT_PRIVATE_KEY: ${JWT_PRIVATE_KEY:?set JWT_PRIVATE_KEY in docker/.env}
+      JWT_PUBLIC_KEY: ${JWT_PUBLIC_KEY:?set JWT_PUBLIC_KEY in docker/.env}
+      EXAM_BASE_URL: http://localhost:3000
+      ADMIN_BASE_URL: http://localhost:3000
+      CHALKNBOARD_CORS_ALLOWED_ORIGINS: http://localhost:3000
+      DEV_SEED_ENABLED: "true"
+      DEV_SEED_ADMIN_PASSWORD: ${DEV_SEED_ADMIN_PASSWORD:-changeme123}
+    ports:
+      - "8080:8080"
+    networks: [oap-net]
+
+  frontend:
+    image: oap-frontend:local
+    build:
+      context: ./frontend
+      dockerfile: Dockerfile
+      args:
+        NEXT_PUBLIC_API_BASE_URL: http://localhost:8080
+        NEXT_PUBLIC_TENANT_SUBDOMAIN: stxaviers
+        NEXT_PUBLIC_EXAM_BASE_URL: http://localhost:3000
+    container_name: oap-frontend
+    depends_on:
+      backend:
+        condition: service_healthy
+    ports:
+      - "3000:3000"
+    networks: [oap-net]
+
+volumes:
+  oap_pg_data:
+    name: oap_pg_data
+
+networks:
+  oap-net:
+    name: oap-net
+    driver: bridge

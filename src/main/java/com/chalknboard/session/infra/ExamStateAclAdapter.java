@@ -1,9 +1,8 @@
 package com.chalknboard.session.infra;
 
-import com.chalknboard.exam.application.dto.ExamResponse;
-import com.chalknboard.exam.domain.ports.in.GetExamUseCase;
 import com.chalknboard.exam.domain.model.ExamConfig;
 import com.chalknboard.exam.domain.model.ExamState;
+import com.chalknboard.exam.domain.ports.in.ExamQueryPort;
 import com.chalknboard.exam.domain.ports.out.ExamStateCache;
 import com.chalknboard.session.domain.ExamRunState;
 import com.chalknboard.session.domain.ExamStatePort;
@@ -14,27 +13,30 @@ import java.util.UUID;
 
 /**
  * ACL adapter over the exam context. Hot-path reads prefer the Redis state cache; config and the
- * fallback state read go through the tenant-free {@code getForRuntime} query.
+ * fallback state read go through the tenant-free {@link ExamQueryPort} runtime view. It must not read
+ * through the exam orchestrator ({@code GetExamUseCase}): that would recreate the
+ * exam → session → exam cycle.
  */
 class ExamStateAclAdapter implements ExamStatePort {
 
-    private final GetExamUseCase exams;
+    private final ExamQueryPort exams;
     private final ExamStateCache cache;
 
-    ExamStateAclAdapter(GetExamUseCase exams, ExamStateCache cache) {
+    ExamStateAclAdapter(ExamQueryPort exams, ExamStateCache cache) {
         this.exams = exams;
         this.cache = cache;
     }
 
-        @Override
+    @Override
     public ExamRunState getCurrentState(UUID examId) {
-        java.util.Optional<com.chalknboard.exam.domain.model.ExamState> opt = cache.getState(examId);
-        com.chalknboard.exam.domain.model.ExamState st = opt.orElseGet(
-                () -> com.chalknboard.exam.domain.model.ExamState.valueOf(exams.getForRuntime(examId).status()));
-        return toRunState(st);
-    }@Override
+        Optional<ExamState> cached = cache.getState(examId);
+        ExamState state = cached.orElseGet(() -> exams.runtimeView(examId).status());
+        return toRunState(state);
+    }
+
+    @Override
     public SessionExamConfig getConfig(UUID examId) {
-        ExamConfig config = exams.getForRuntime(examId).config();
+        ExamConfig config = exams.runtimeView(examId).config();
         return new SessionExamConfig(
                 config.umbrellaDurationSecs(),
                 config.defaultQuestionSecs(),
@@ -57,9 +59,7 @@ class ExamStateAclAdapter implements ExamStatePort {
         return cache.getPausedAt(examId);
     }
 
-    private static ExamRunState toRunState(com.chalknboard.exam.domain.model.ExamState state) {
-        return switch (state) {
-            case DRAFT, PUBLISHED, SCHEDULED, LIVE, PAUSED, COMPLETED, ARCHIVED -> ExamRunState.valueOf(state.name());
-        };
+    private static ExamRunState toRunState(ExamState state) {
+        return ExamRunState.valueOf(state.name());
     }
 }

@@ -36,7 +36,9 @@ chalknboard:
   jwt:
     issuer: chalknboard
     access-token-ttl: 15m
-    exam-token-ttl: 15m
+    # Candidate exam tokens must outlive the longest plausible sitting; the umbrella timer (checked
+    # server-side on every submit) is what actually bounds an attempt, not this credential lifetime.
+    exam-token-ttl: ${EXAM_TOKEN_TTL:4h}
     # RS256 keys, base64-encoded DER (PKCS#8 private, X.509 public). Required — no silent defaults.
     private-key: ${JWT_PRIVATE_KEY}
     public-key: ${JWT_PUBLIC_KEY}
@@ -49,6 +51,14 @@ chalknboard:
   reports:
     dir: ${REPORTS_DIR:target/reports}
     base-url: ${REPORTS_BASE_URL:http://localhost:8080/reports}
+  dev-seed:
+    enabled: ${DEV_SEED_ENABLED:false}
+    token: ${DEV_SEED_TOKEN:dev-seed-token}
+    institution-name: ${DEV_SEED_INSTITUTION_NAME:St Xavier's College}
+    subdomain: ${DEV_SEED_SUBDOMAIN:stxaviers}
+    contact-email: ${DEV_SEED_CONTACT_EMAIL:admin@stxaviers.edu}
+    admin-email: ${DEV_SEED_ADMIN_EMAIL:admin@stxaviers.edu}
+    admin-password: ${DEV_SEED_ADMIN_PASSWORD:}
 
 management:
   endpoints:

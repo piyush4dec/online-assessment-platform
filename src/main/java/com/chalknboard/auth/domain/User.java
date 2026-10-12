@@ -40,7 +40,7 @@ public class User {
                 institutionId, role, UserStatus.ACTIVE, now);
     }
 
-    /** Rebuilds the aggregate from persisted state. Intended for infrastructure mappers only. */
+    /** Rebuilds the aggregate from a persisted state. Intended for infrastructure mappers only. */
     public static User reconstitute(UUID id, Email email, HashedPassword password, UUID institutionId,
                                     UserRole role, UserStatus status, Instant createdAt) {
         return new User(id, email, password, institutionId, role, status, createdAt);

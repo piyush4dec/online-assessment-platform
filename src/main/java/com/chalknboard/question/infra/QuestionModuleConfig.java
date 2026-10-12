@@ -1,6 +1,6 @@
 package com.chalknboard.question.infra;
 
-import com.chalknboard.exam.domain.ports.in.GetExamUseCase;
+import com.chalknboard.exam.domain.ports.in.ExamQueryPort;
 import com.chalknboard.question.domain.ExamEditabilityPort;
 import com.chalknboard.question.domain.QuestionRepository;
 import org.springframework.context.annotation.Bean;
@@ -16,7 +16,7 @@ class QuestionModuleConfig {
     }
 
     @Bean
-    ExamEditabilityPort examEditabilityPort(GetExamUseCase getExam) {
-        return new ExamStatusAclAdapter(getExam);
+    ExamEditabilityPort examEditabilityPort(ExamQueryPort examQueryPort) {
+        return new ExamStatusAclAdapter(examQueryPort);
     }
 }

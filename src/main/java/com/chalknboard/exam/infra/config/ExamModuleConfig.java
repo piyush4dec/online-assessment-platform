@@ -1,6 +1,7 @@
 package com.chalknboard.exam.infra.config;
 
 import com.chalknboard.candidate.application.CandidateCountUseCase;
+import com.chalknboard.exam.domain.ports.in.ExamQueryPort;
 import com.chalknboard.exam.domain.ports.out.ExamDependencies.CandidateCountPort;
 import com.chalknboard.exam.domain.ports.out.ExamDependencies.QuestionCountPort;
 import com.chalknboard.exam.domain.ports.out.ExamDependencies.SessionLifecyclePort;
@@ -12,14 +13,20 @@ import com.chalknboard.exam.infra.adapter.out.client.QuestionCountAclAdapter;
 import com.chalknboard.exam.infra.adapter.out.client.SessionLifecycleAclAdapter;
 import com.chalknboard.exam.infra.adapter.out.persistence.ExamJpaAdapter;
 import com.chalknboard.exam.infra.adapter.out.persistence.ExamJpaRepository;
+import com.chalknboard.exam.infra.query.ExamQueryAdapter;
 import com.chalknboard.question.application.QuestionQueryUseCase;
 import com.chalknboard.session.application.AutoSubmitAllUseCase;
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
-import org.springframework.context.annotation.Lazy;
 import org.springframework.data.redis.core.StringRedisTemplate;
 
-/** Composition root for the exam context. */
+/**
+ * Composition root for the exam context.
+ *
+ * <p>There are no {@code @Lazy} proxies here. Cross-context readers (question, session, result,
+ * notification) depend on the leaf {@link ExamQueryPort} rather than on the exam orchestrator, so the
+ * bean graph is acyclic by construction. See {@link ExamQueryPort} for the rationale.
+ */
 @Configuration
 class ExamModuleConfig {
 
@@ -33,24 +40,26 @@ class ExamModuleConfig {
         return new ExamRedisAdapter(redis);
     }
 
-    /**
-     * Lazy to break the Exam ↔ Question constructor cycle: the question context reads exam status
-     * through its own ACL, so exam cannot depend on question eagerly.
-     */
+    /** Published read contract used by every other context; depends only on the repository (leaf). */
     @Bean
-    @Lazy
+    ExamQueryPort examQueryPort(ExamRepository examRepository) {
+        return new ExamQueryAdapter(examRepository);
+    }
+
+    /** Publish validation counts questions through the question context's inbound query port. */
+    @Bean
     QuestionCountPort questionCountPort(QuestionQueryUseCase questions) {
         return new QuestionCountAclAdapter(questions);
     }
 
+    /** Publish validation counts candidates through the candidate context's inbound query port. */
     @Bean
     CandidateCountPort candidateCountPort(CandidateCountUseCase candidates) {
         return new CandidateCountAclAdapter(candidates);
     }
 
-    /** Lazy to break the Exam ↔ Session constructor cycle (session reads exam config through its ACL). */
+    /** Pause/resume/force-close drive session timers through the session context's inbound port. */
     @Bean
-    @Lazy
     SessionLifecyclePort sessionLifecyclePort(AutoSubmitAllUseCase sessions) {
         return new SessionLifecycleAclAdapter(sessions);
     }
