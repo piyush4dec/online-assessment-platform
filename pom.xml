@@ -12,10 +12,10 @@
     </parent>
 
     <groupId>com.chalknboard</groupId>
-    <artifactId>chalknboard-api</artifactId>
+    <artifactId>online-assessment-platform</artifactId>
     <version>0.1.0-SNAPSHOT</version>
-    <name>chalknboard-api</name>
-    <description>ChalkNBoard MVP1 — modular monolith (Clean Architecture)</description>
+    <name>online-assessment-platform</name>
+    <description>Online Assessment Platform — MVP1 modular monolith (Clean Architecture)</description>
 
     <properties>
         <java.version>25</java.version>

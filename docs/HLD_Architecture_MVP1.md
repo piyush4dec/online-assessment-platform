@@ -1244,7 +1244,7 @@ All API logs emit structured JSON to stdout (collected by platform log aggregato
 {
   "timestamp": "2026-10-11T09:30:00.123Z",
   "level": "INFO",
-  "service": "chalknboard-api",
+  "service": "online-assessment-platform",
   "traceId": "abc123xyz",
   "tenantId": "inst-uuid",
   "userId": "user-uuid",
