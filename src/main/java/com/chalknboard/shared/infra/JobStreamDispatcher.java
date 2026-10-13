@@ -106,7 +106,7 @@ public class JobStreamDispatcher {
             return;
         }
         try {
-            handler.handle(entry.fields());
+            BackgroundRoute.run(() -> handler.handle(entry.fields()));
             ack(stream, group, entry);
         } catch (RuntimeException ex) {
             log.error("Job {} (entry {}) failed; left pending for redelivery: {}",

@@ -169,6 +169,10 @@ docker compose -f docker-compose.observability.yml up -d
 - **Logs:** backend ships stdout via the `fluentd` Docker driver → `oap-fluent-bit` (parses the ECS JSON, mirrors to its own stdout) → OpenObserve stream `oap_logs`. Search with SQL, e.g. `select message, traceid from oap_logs where traceid = '…'`. Caveats: `docker logs oap-backend` no longer works (use `docker logs oap-fluent-bit` or OpenObserve); field names are lowercased in OpenObserve (`traceid`, not `traceId`). The backend reconnects its log driver on restart; if fluent-bit is recreated, recreate the backend too.
 - Local-only note: `/actuator/prometheus` is unauthenticated — restrict it before exposing beyond localhost.
 
+## Connection bulkhead
+
+One routing `DataSource` fronts three Hikari pools (`DataSourceConfig`): `oap-write` (3, request writes), `oap-read` (2, `@Transactional(readOnly = true)` reads), `oap-bg` (2, schedulers + job handlers flagged via `BackgroundRoute`). Background work can never starve live exam traffic, and read/write splitting is already in place for a future replica (`DB_READ_URL` defaults to `DB_URL`). Background `@Scheduled` pollers also run on their own bounded `oap-jobs-*` pool (4 threads), not the default single scheduler thread. Sizes via `DB_POOL_WRITE_SIZE` / `DB_POOL_READ_SIZE` / `DB_POOL_BG_SIZE` (compose sets 3/2/2). Pool saturation is visible in Grafana (`hikaricp_*` by `pool`).
+
 ## Flows (happy path)
 
 **Admin:** login → `Exams → New` (window start must be future, umbrella ≥ 300 s) → Questions tab (manual or CSV import) → Candidates tab (manual or CSV upload) → **Publish** (needs ≥1 question, ≥1 candidate) → wait for `LIVE` → monitor → **Force-close** → Reports (summary / rank list / question analysis / CSV export).

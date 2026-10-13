@@ -94,9 +94,13 @@ services:
       CHALKNBOARD_CORS_ALLOWED_ORIGINS: http://localhost:3001
       DEV_SEED_ENABLED: "true"
       DEV_SEED_ADMIN_PASSWORD: ${DEV_SEED_ADMIN_PASSWORD:-changeme123}
-      # Smaller connection pool keeps both app and Postgres memory lower (request concurrency is
-      # served by virtual threads; the pool only bounds concurrent DB work).
-      SPRING_DATASOURCE_HIKARI_MAXIMUM_POOL_SIZE: "5"
+      # Hikari bulkhead: request writes, request reads and background jobs borrow
+      # from separate pools (see DataSourceConfig), so schedulers/workers can never
+      # starve live exam traffic. DB_READ_URL defaults to DB_URL; point it at a
+      # replica later for real read scaling.
+      DB_POOL_WRITE_SIZE: "3"
+      DB_POOL_READ_SIZE: "2"
+      DB_POOL_BG_SIZE: "2"
     ports:
       - "8080:8080"
     networks: [oap-net]
