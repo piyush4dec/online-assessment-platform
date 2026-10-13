@@ -49,12 +49,43 @@ function InviteInner() {
     setResumeEmail(existing?.email ?? null);
   }, [existing]);
 
+  const [manualToken, setManualToken] = React.useState("");
+  const [manualExamId, setManualExamId] = React.useState("");
+
   if (!token || !examId) {
+    function openInvite(event: React.FormEvent) {
+      event.preventDefault();
+      if (!manualToken.trim() || !manualExamId.trim()) return;
+      const params = new URLSearchParams({ token: manualToken.trim(), examId: manualExamId.trim() });
+      router.push(`/invite?${params.toString()}`);
+    }
+
     return (
       <Shell>
-        <Alert tone="error" title="Incomplete invite link">
-          The link must include both a <code>token</code> and an <code>examId</code> query parameter.
-        </Alert>
+        <p className="text-sm text-slate-500">
+          Enter the invite token and exam ID from your invitation email to access your exam.
+        </p>
+        <form onSubmit={openInvite} className="space-y-4">
+          <Field label="Invite token">
+            <Input
+              value={manualToken}
+              onChange={(e) => setManualToken(e.target.value)}
+              placeholder="Paste your invite token"
+              required
+            />
+          </Field>
+          <Field label="Exam ID">
+            <Input
+              value={manualExamId}
+              onChange={(e) => setManualExamId(e.target.value)}
+              placeholder="Paste your exam ID"
+              required
+            />
+          </Field>
+          <Button type="submit" className="w-full">
+            Continue to exam
+          </Button>
+        </form>
       </Shell>
     );
   }
