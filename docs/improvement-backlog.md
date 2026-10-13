@@ -59,23 +59,89 @@ TTL:   until exam closes (set on first student start, cleared on FORCE_CLOSE / C
 
 ---
 
-## FEAT-001 · Pending features from product backlog (session audit — Oct 2026)
+## FEAT-001 · Question navigator grid with server-authoritative answered/skipped state
+
+**Priority:** High  
+**Effort:** Medium (3–4 days)  
+**Area:** `session` bounded context (backend) + `runner/page.tsx` (frontend)
+
+### Goal
+A candidate must be able to see, at any point during the exam, the state of every question (unanswered / answered / skipped) as a grid of numbered bubbles. The state must be accurate after page reload and resume — it cannot rely solely on React in-memory state, which resets on reload and can be tampered with via DevTools.
+
+### Why React-only state is not acceptable
+- A page reload resets React state → grid shows all questions as unanswered even if 8 have been submitted
+- DevTools manipulation of React state can confuse the grid display
+- On reconnect/recovery, the frontend currently has no knowledge of which questions were already answered
+
+### Two-part implementation
+
+#### Part A — Server-side question state tracking (backend)
+
+**Current gap:** `SessionRedisState` stores only `currentQuestionIdx` — it does not track which specific question IDs have been answered. `SessionStatusResponse` returns no answered-question information.
+
+**Goal:** On every session status poll and on session start/resume, the backend returns the complete list of answered question IDs for that session so the frontend can reconstruct the grid accurately.
+
+**Implementation:**
+1. Add `answeredQuestionIds: List<UUID>` to `SessionStatusResponse` — populated by querying `answerRepository.findAnsweredQuestionIds(sessionId)` (method already exists, line 269 `SessionApplicationService`).
+2. Add `answeredQuestionIds: Set<String>` field to `SessionRedisState` (comma-separated UUIDs, or a separate Redis Set key `session:{candidateId}:{examId}:answered`). On each answer submit, append the answered question ID to this Redis structure so the status poll can return it without a PG query.
+3. On session resume/reconnect, seed the Redis answered-set from PG (`findAnsweredQuestionIds`) if the key is missing (cache miss path).
+
+**Data flow:**
+```
+submit answer
+  → answerRepository.saveAll()          (PG — durable)
+  → redis SADD session:...:answered {questionId}   (fast, for status poll)
+
+status poll
+  → Redis: SMEMBERS session:...:answered  → return as answeredQuestionIds[]
+  → (cache miss fallback) PG: findAnsweredQuestionIds(sessionId)
+```
+
+#### Part B — Question navigator grid UI (frontend)
+
+**Current gap:** `runner/page.tsx` has no palette, sidebar, or bubble navigator. There are no visual indicators of question state.
+
+**Goal:** Show a fixed sidebar (or collapsible panel on mobile) with N numbered bubbles — one per question — coloured by state. State is derived from server on load/resume and updated locally on each submit.
+
+**Bubble states:**
+- ⬜ **Unanswered** — not yet reached or reached but no option selected
+- 🟢 **Answered** — option selected and submitted
+- 🟡 **Skipped** — question timer expired and auto-submitted with no selection
+
+**Implementation:**
+1. On session start/resume, call status API → seed local `answeredIds: Set<string>` and `skippedIds: Set<string>` from `answeredQuestionIds` in response (cross-reference with empty `selectedOptions` in answer records — requires backend to distinguish skipped from answered, see below).
+2. After each submit, add question ID to local `answeredIds` or `skippedIds` depending on whether `selectedOptions` was empty.
+3. Render bubble grid above or beside the question card. Clicking a bubble does **not** navigate (questions are sequential — clicking is informational only in MVP).
+4. Backend must distinguish skipped (auto-submitted with empty options) from answered in `answeredQuestionIds` response — add `skippedQuestionIds: List<UUID>` alongside `answeredQuestionIds`.
+
+**Files to touch:**
+
+| Layer | File | Change |
+|-------|------|--------|
+| Domain | `session/domain/SessionRedisState.java` | Add `answeredIds`, `skippedIds` fields |
+| Infra | `session/infra/SessionRedisStateAdapter.java` | Add `SADD`/`SMEMBERS` for answered + skipped sets |
+| Application | `session/application/SessionApplicationService.java` | Populate answered/skipped in status response; update Redis on submit |
+| API | `session/infra/dto/SessionStatusResponse.java` | Add `answeredQuestionIds`, `skippedQuestionIds` fields |
+| Frontend | `runner/page.tsx` | Add `answeredIds`/`skippedIds` state, seed from status, update on submit |
+| Frontend | `components/exam/QuestionNavigator.tsx` (new) | Bubble grid component |
+
+---
+
+## FEAT-004 · Remaining product features — implementation backlog
 
 **Area:** Multiple  
-**Status:** Not started unless noted
+**Status:** Not started
 
-| # | Feature | Notes |
-|---|---------|-------|
-| F-01 | Question answered/skipped grid/palette on exam | No palette UI exists in `runner/page.tsx`. Add a sidebar showing bubbles per question coloured by state (unanswered / answered / skipped). |
-| F-02 | Auto-save answer on option click (before explicit submit) | Currently answer is only sent on Submit button click. Add a debounced `PATCH /sessions/{id}/draft` or reuse submit with a `draft=true` flag. |
-| F-03 | Toast/modal alert when umbrella time ≤ 5 min | `lowUmbrella` flag exists at ≤ 60 s and turns timer badge red — but no popup. Add a one-shot `toast()` when `umbrellaMs` crosses 5 min and again at 1 min. |
-| F-04 | Admin left navigation sidebar | `layout.tsx` has only a top header. Add a left nav with links: Exams, Candidates, Reports, Settings. |
-| F-05 | HTML email templates | `SmtpEmailAdapter.render()` is plain key-value text. Integrate Thymeleaf or Mustache for branded HTML emails (invitation, reminder, result). |
-| F-06 | Platform admin: max exams / max candidates per tenant | `SUPER_ADMIN` role is a stub in `UserRole`. Add tenant-level quota fields and enforcement in exam creation / candidate import. |
-| F-07 | Admin: restart / reopen a completed exam | No path back from `COMPLETED` state. Add a `REOPEN` transition with a new window, clearing answers for affected candidates. |
-| F-08 | Candidate chat messaging during exam | Not implemented anywhere. Requires a new `chat` bounded context or a lightweight WebSocket channel. |
-| F-09 | Login mode toggle (email vs username/password) for exam portal | Exam invite flow only supports email-based verification. Add username/password as an alternative credential mode. |
-| F-10 | Email vs username/password login (TBD by product) | Linked to F-09; product decision needed before implementation. |
+| # | Feature | Unambiguous Goal |
+|---|---------|-----------------|
+| F-02 | Auto-save on option click | When candidate clicks an option (before Submit), silently `POST` the selection to a new `PATCH /api/v1/sessions/{id}/draft` endpoint. Draft is overwritten on each click, never scored. On submit, the real answer supersedes the draft. Prevents total loss if browser crashes before submit. |
+| F-03 | Low-time warning toast | When `umbrellaMs` crosses below 5 min (300,000 ms) for the first time, show a dismissible toast: _"5 minutes remaining"_. When it crosses 60 s, show a second toast: _"1 minute remaining — finish and submit"_. Use a `useRef` flag to fire each toast only once per session. |
+| F-04 | Admin left navigation sidebar | Replace the top-header-only layout in `admin/(console)/layout.tsx` with a two-column layout: fixed left nav (Exams, Settings) + scrollable right content. Nav must be responsive (collapses to hamburger on mobile). |
+| F-05 | HTML email templates | Replace `SmtpEmailAdapter.render()` plain-text body with Thymeleaf HTML templates. One template file per `EmailType` (INVITATION, REMINDER, RECOVERY, PASSWORD_RESET, FORCE_CLOSE). Templates live in `src/main/resources/templates/email/`. |
+| F-06 | Platform admin quotas | Add `maxExams INT` and `maxCandidatesPerExam INT` columns to the `institution` table. Enforce in `ExamApplicationService.create()` and `CandidateApplicationService.import()`. Expose quota status in a `GET /api/v1/admin/quota` endpoint for the settings page. |
+| F-07 | Admin: reopen completed exam | Add `REOPEN` action to the exam state machine (`COMPLETED → LIVE`). Requires admin to set a new `windowEndAt`. Does **not** clear existing answers — candidates who already completed are locked out; only candidates who did not start get a new window. |
+| F-08 | Candidate chat during exam | New `chat` bounded context. WebSocket channel per session (`/ws/sessions/{sessionId}/chat`). Messages stored in `chat_message` table. Admin can read all messages in the exam detail page. Candidate sees a collapsible chat panel during the exam. Scope: text only, no file attachments. |
+| F-09 | Exam portal login mode toggle | Admin sets per-exam: `loginMode = EMAIL_VERIFY` (current default) or `USERNAME_PASSWORD`. For `USERNAME_PASSWORD`, candidates receive a username + temporary password in their invite email and authenticate via `POST /api/v1/sessions/login` instead of `POST /api/v1/sessions/verify`. |
 
 ---
 
