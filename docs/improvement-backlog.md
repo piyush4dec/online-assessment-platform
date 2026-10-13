@@ -124,4 +124,45 @@ Currently the UI is hardcoded to a single design (slate/indigo Tailwind palette)
 
 ---
 
+## FEAT-003 · Admin-controlled post-submit answer feedback per exam
+
+**Priority:** Medium  
+**Effort:** Small–Medium (2–3 days)  
+**Area:** `exam` config, `session` submit flow, frontend runner
+
+### Context
+
+Currently after a candidate submits an answer the next question loads immediately — there is no feedback on whether the answer was correct. Some exam types (practice tests, quizzes) benefit from immediate feedback; formal assessments should not reveal answers.
+
+Admin should control this per exam via a toggle.
+
+### Proposed Approach
+
+1. **Exam config** — Add `showAnswerFeedback BOOLEAN DEFAULT false` to the exam settings table and `ExamConfig` domain object. Expose in the admin exam form as a checkbox: _"Show candidates whether each answer is correct immediately after submission"_.
+
+2. **Submit response** — When `showAnswerFeedback = true`, include `correct: Boolean` and `correctOptions: List<String>` in `SubmitAnswerResponse`. When false (default), omit these fields entirely (null) — no information leakage.
+
+3. **Frontend runner** — After a successful submit, if `correct != null`:
+   - Show a brief (1.5 s) inline feedback panel: ✅ Correct / ❌ Incorrect + the correct options highlighted in green
+   - Disable all option buttons immediately on submit (already enforced by index advance server-side)
+   - Auto-advance to next question after the feedback delay
+
+### Rules
+- Feedback is **read-only** — the answer has already been recorded; no re-submission path exists
+- `correctOptions` only sent when `showAnswerFeedback = true` to prevent client-side answer extraction
+- Per-question timer keeps running during the feedback panel (timer is server-authoritative)
+
+### Files to touch
+
+| Layer | File |
+|-------|------|
+| Domain | `exam/domain/ExamConfig.java` — add `showAnswerFeedback` field |
+| DB | new migration: `ALTER TABLE exam_config ADD COLUMN show_answer_feedback BOOLEAN NOT NULL DEFAULT false` |
+| API | `session/infra/SessionController.java` — conditionally include `correct` + `correctOptions` in submit response |
+| Application | `session/application/SessionApplicationService.java` — evaluate correctness on submit when flag is set |
+| Frontend | `runner/page.tsx` — add feedback state + 1.5 s delay before advancing |
+| Frontend | `admin/exam-form.tsx` — add checkbox for the flag |
+
+---
+
 *Last updated: October 2026*
