@@ -69,6 +69,16 @@ management:
     health:
       probes:
         enabled: true
+  metrics:
+    tags:
+      application: online-assessment-platform
+    distribution:
+      percentiles-histogram:
+        http.server.requests: true
+  prometheus:
+    metrics:
+      export:
+        descriptions: true
 
 logging:
   # Default (dev) profile: human-readable single line with request correlation.

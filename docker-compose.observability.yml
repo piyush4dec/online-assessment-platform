@@ -1,0 +1,92 @@
+# Observability side-stack for the OAP platform: metrics (Prometheus + Grafana),
+# log aggregation (OpenObserve, fed by fluent-bit), and DB/cache exporters.
+#
+# The main app stack must be up first (it owns the `oap-net` network):
+#   docker compose --env-file docker/.env -f docker-compose.oap.yml up -d --build
+#   docker compose -f docker-compose.observability.yml up -d
+#
+# UI: Grafana http://localhost:3000 (admin/admin), OpenObserve http://localhost:5080
+# (root@example.com / Complexpass#123, org `default`, stream `oap-logs`),
+# Prometheus http://localhost:9090.
+name: oap-obs
+
+services:
+  prometheus:
+    image: prom/prometheus:v2.53.2
+    container_name: oap-prometheus
+    command:
+      - --config.file=/etc/prometheus/prometheus.yml
+      - --storage.tsdb.retention.time=7d
+    volumes:
+      - ./docker/observability/prometheus.yml:/etc/prometheus/prometheus.yml:ro
+      - oap_prom_data:/prometheus
+    ports:
+      - "9090:9090"
+    networks: [oap-net]
+
+  grafana:
+    image: grafana/grafana:11.5.2
+    container_name: oap-grafana
+    environment:
+      GF_SECURITY_ADMIN_USER: admin
+      GF_SECURITY_ADMIN_PASSWORD: admin
+    volumes:
+      - ./docker/observability/grafana/provisioning:/etc/grafana/provisioning:ro
+      - oap_grafana_data:/var/lib/grafana
+    ports:
+      - "3000:3000"
+    depends_on:
+      - prometheus
+    networks: [oap-net]
+
+  postgres-exporter:
+    image: quay.io/prometheuscommunity/postgres-exporter:v0.15.0
+    container_name: oap-postgres-exporter
+    environment:
+      DATA_SOURCE_NAME: postgresql://chalknboard:chalknboard@db:5432/chalknboard?sslmode=disable
+    networks: [oap-net]
+
+  redis-exporter:
+    image: oliver006/redis_exporter:v1.66.0
+    container_name: oap-redis-exporter
+    environment:
+      REDIS_ADDR: redis://redis:6379
+    networks: [oap-net]
+
+  openobserve:
+    image: public.ecr.aws/zinclabs/openobserve:latest
+    container_name: oap-openobserve
+    environment:
+      ZO_ROOT_USER_EMAIL: root@example.com
+      ZO_ROOT_USER_PASSWORD: Complexpass#123
+      ZO_DATA_DIR: /data
+    volumes:
+      - oap_oo_data:/data
+    ports:
+      - "5080:5080"
+    networks: [oap-net]
+
+  fluent-bit:
+    image: fluent/fluent-bit:3.1
+    container_name: oap-fluent-bit
+    volumes:
+      - ./docker/observability/fluent-bit.conf:/fluent-bit/etc/fluent-bit.conf:ro
+      - ./docker/observability/parsers.conf:/fluent-bit/etc/parsers.conf:ro
+    ports:
+      - "24224:24224"
+    depends_on:
+      - openobserve
+    networks: [oap-net]
+
+volumes:
+  oap_prom_data:
+    name: oap_prom_data
+  oap_grafana_data:
+    name: oap_grafana_data
+  oap_oo_data:
+    name: oap_oo_data
+
+networks:
+  oap-net:
+    external: true
+    name: oap-net

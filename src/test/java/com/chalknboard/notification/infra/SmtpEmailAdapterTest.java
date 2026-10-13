@@ -6,6 +6,7 @@ import static org.mockito.Mockito.verify;
 
 import com.chalknboard.notification.domain.EmailJob;
 import com.chalknboard.notification.domain.EmailType;
+import com.chalknboard.shared.domain.MetricsRecorder;
 import java.util.Map;
 import org.junit.jupiter.api.Test;
 import org.mockito.ArgumentCaptor;
@@ -17,7 +18,7 @@ import org.springframework.mail.javamail.JavaMailSender;
 class SmtpEmailAdapterTest {
 
     private final JavaMailSender mailSender = mock(JavaMailSender.class);
-    private final SmtpEmailAdapter adapter = new SmtpEmailAdapter(mailSender);
+    private final SmtpEmailAdapter adapter = new SmtpEmailAdapter(mailSender, new MetricsRecorder() { });
 
     @Test
     void sendsTheRenderedEmailThroughJavaMail() {
@@ -37,7 +38,8 @@ class SmtpEmailAdapterTest {
         beans.registerSingleton("mailSender", mailSender);
         ObjectProvider<JavaMailSender> provider = beans.getBeanProvider(JavaMailSender.class);
 
-        assertThat(new NotificationConfig().emailGateway(provider)).isInstanceOf(SmtpEmailAdapter.class);
+        assertThat(new NotificationConfig().emailGateway(provider, new MetricsRecorder() { }))
+                .isInstanceOf(SmtpEmailAdapter.class);
     }
 
     @Test
@@ -45,6 +47,7 @@ class SmtpEmailAdapterTest {
         DefaultListableBeanFactory beans = new DefaultListableBeanFactory();
         ObjectProvider<JavaMailSender> provider = beans.getBeanProvider(JavaMailSender.class);
 
-        assertThat(new NotificationConfig().emailGateway(provider)).isInstanceOf(LoggingEmailGateway.class);
+        assertThat(new NotificationConfig().emailGateway(provider, new MetricsRecorder() { }))
+                .isInstanceOf(LoggingEmailGateway.class);
     }
 }

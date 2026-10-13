@@ -11,6 +11,8 @@ import jakarta.servlet.http.HttpServletResponse;
 import java.io.IOException;
 import java.util.List;
 import java.util.UUID;
+import org.slf4j.Logger;
+import org.slf4j.LoggerFactory;
 import org.springframework.security.authentication.UsernamePasswordAuthenticationToken;
 import org.springframework.security.core.authority.SimpleGrantedAuthority;
 import org.springframework.security.core.context.SecurityContextHolder;
@@ -25,6 +27,8 @@ public class JwtAuthenticationFilter extends OncePerRequestFilter {
     private static final String BEARER = "Bearer ";
 
     private final TokenVerifier tokenVerifier;
+
+    private static final Logger log = LoggerFactory.getLogger(JwtAuthenticationFilter.class);
 
     public JwtAuthenticationFilter(TokenVerifier tokenVerifier) {
         this.tokenVerifier = tokenVerifier;
@@ -43,12 +47,14 @@ public class JwtAuthenticationFilter extends OncePerRequestFilter {
         try {
             principal = tokenVerifier.authenticate(header.substring(BEARER.length()).trim());
         } catch (BusinessRuleException ex) {
+            log.debug("Bearer token rejected code={}", ex.code());
             HttpErrors.write(response, 401, ex.code(), ex.getMessage());
             return;
         }
 
         UUID requestTenant = TenantContext.get();
         if (requestTenant != null && !requestTenant.equals(principal.institutionId())) {
+            log.warn("Cross-tenant token use role={}", principal.role());
             HttpErrors.write(response, 403, "CROSS_TENANT_ACCESS", "Token does not belong to this institution");
             return;
         }

@@ -21,6 +21,7 @@ import com.chalknboard.auth.domain.UserRepository;
 import com.chalknboard.shared.domain.AppClock;
 import com.chalknboard.shared.domain.BusinessRuleException;
 import com.chalknboard.shared.domain.JobQueue;
+import com.chalknboard.shared.domain.MetricsRecorder;
 import com.chalknboard.shared.domain.ResourceNotFoundException;
 import com.chalknboard.shared.domain.TenantContext;
 import com.chalknboard.shared.domain.UserRole;
@@ -54,7 +55,7 @@ class AuthApplicationServiceTest {
     @BeforeEach
     void setUp() {
         service = new AuthApplicationService(users, resets, jwtPort, refreshTokens, jobQueue,
-                new AppClock(Clock.fixed(NOW, ZoneOffset.UTC)));
+                new AppClock(Clock.fixed(NOW, ZoneOffset.UTC)), new MetricsRecorder() { });
         TenantContext.set(institution);
         when(jwtPort.issueAdminToken(any(), any(), any())).thenReturn("access-jwt");
         admin = users.add(User.register(institution, "admin@sx.edu", PASSWORD, UserRole.INSTITUTION_ADMIN, NOW));

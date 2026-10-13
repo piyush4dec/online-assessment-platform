@@ -15,6 +15,8 @@ import java.util.Comparator;
 import java.util.List;
 import java.util.Random;
 import java.util.UUID;
+import org.slf4j.Logger;
+import org.slf4j.LoggerFactory;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
@@ -28,6 +30,8 @@ public class QuestionApplicationService implements AddQuestionUseCase, UpdateQue
 
     private final QuestionRepository questionRepository;
     private final ExamEditabilityPort exams;
+
+    private static final Logger log = LoggerFactory.getLogger(QuestionApplicationService.class);
 
     public QuestionApplicationService(QuestionRepository questionRepository, ExamEditabilityPort exams) {
         this.questionRepository = questionRepository;
@@ -77,9 +81,11 @@ public class QuestionApplicationService implements AddQuestionUseCase, UpdateQue
             }
         }
         if (!errors.isEmpty()) {
+            log.info("Question import rejected examId={} errors={}", examId, errors.size());
             return CsvImportResult.rejected(errors);
         }
         built.forEach(questionRepository::save);
+        log.info("Question import succeeded examId={} questions={}", examId, built.size());
         return CsvImportResult.success(built.size());
     }
 

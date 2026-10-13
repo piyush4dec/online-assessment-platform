@@ -8,6 +8,7 @@ import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
 
 import com.chalknboard.shared.domain.AuthPrincipal;
+import com.chalknboard.shared.domain.MetricsRecorder;
 import com.chalknboard.shared.domain.UserRole;
 import jakarta.servlet.FilterChain;
 import java.time.Duration;
@@ -29,7 +30,7 @@ class RateLimitFilterTest {
     private final StringRedisTemplate redis = mock(StringRedisTemplate.class);
     private final FilterChain chain = mock(FilterChain.class);
     private final RateLimitFilter filter =
-            new RateLimitFilter(redis, new RateLimitFilter.Limits(10, 60, 300));
+            new RateLimitFilter(redis, new RateLimitFilter.Limits(10, 60, 300), new MetricsRecorder() { });
 
     @BeforeEach
     void setUp() {

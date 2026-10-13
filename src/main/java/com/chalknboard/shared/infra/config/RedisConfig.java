@@ -2,6 +2,7 @@ package com.chalknboard.shared.infra.config;
 
 import com.chalknboard.shared.application.JobHandler;
 import com.chalknboard.shared.domain.JobQueue;
+import com.chalknboard.shared.domain.MetricsRecorder;
 import com.chalknboard.shared.infra.JobStreamDispatcher;
 import com.chalknboard.shared.infra.RedisJobQueue;
 import java.util.List;
@@ -14,8 +15,8 @@ import org.springframework.data.redis.core.StringRedisTemplate;
 public class RedisConfig {
 
     @Bean
-    JobQueue jobQueue(StringRedisTemplate redis) {
-        return new RedisJobQueue(redis);
+    JobQueue jobQueue(StringRedisTemplate redis, MetricsRecorder metrics) {
+        return new RedisJobQueue(redis, metrics);
     }
 
     @Bean

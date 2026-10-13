@@ -151,6 +151,24 @@ Note: the exam-state scheduler ticks every 30 s, so the smoke test waits ~30 s f
 - `prod` profile (`SPRING_PROFILES_ACTIVE=prod`, default in `docker-compose.oap.yml`): ECS JSON to stdout — `traceId`/`tenantId` become top-level fields for Loki/ELK.
 - Every request gets a trace id (`RequestIdFilter`; honours incoming `X-Request-Id`) that also appears as `traceId` in all `{"error": …}` bodies. Readable docker logs: `SPRING_PROFILES_ACTIVE=dev docker compose --env-file docker/.env -f docker-compose.oap.yml up`.
 
+## Observability (metrics + logs)
+
+Side-stack in `docker-compose.observability.yml` (start the app stack first — it owns `oap-net`):
+
+```bash
+docker compose -f docker-compose.observability.yml up -d
+```
+
+| UI | URL | Creds |
+|---|---|---|
+| Grafana | http://localhost:3000 | admin / admin |
+| OpenObserve | http://localhost:5080 | root@example.com / Complexpass#123 (org `default`) |
+| Prometheus | http://localhost:9090 | — |
+
+- **Metrics:** backend exposes `/actuator/prometheus` (JVM, Tomcat, Hikari, `http.server.requests` + `oap.*` business counters: exam lifecycle, sessions, answers, invitations, results, login failures, rate-limit/email/job failures). Grafana ships two provisioned dashboards: *OAP Service Health* and *OAP Business Funnel*. Postgres/Redis exporters included. Business events are recorded through a framework-free `MetricsRecorder` port (domain) bridged by `MicrometerMetricsRecorder` (infra) — no tenant/exam ids as tags (cardinality); drill down via logs.
+- **Logs:** backend ships stdout via the `fluentd` Docker driver → `oap-fluent-bit` (parses the ECS JSON, mirrors to its own stdout) → OpenObserve stream `oap_logs`. Search with SQL, e.g. `select message, traceid from oap_logs where traceid = '…'`. Caveats: `docker logs oap-backend` no longer works (use `docker logs oap-fluent-bit` or OpenObserve); field names are lowercased in OpenObserve (`traceid`, not `traceId`). The backend reconnects its log driver on restart; if fluent-bit is recreated, recreate the backend too.
+- Local-only note: `/actuator/prometheus` is unauthenticated — restrict it before exposing beyond localhost.
+
 ## Flows (happy path)
 
 **Admin:** login → `Exams → New` (window start must be future, umbrella ≥ 300 s) → Questions tab (manual or CSV import) → Candidates tab (manual or CSV upload) → **Publish** (needs ≥1 question, ≥1 candidate) → wait for `LIVE` → monitor → **Force-close** → Reports (summary / rank list / question analysis / CSV export).

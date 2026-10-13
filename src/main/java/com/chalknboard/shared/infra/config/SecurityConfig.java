@@ -1,5 +1,6 @@
 package com.chalknboard.shared.infra.config;
 
+import com.chalknboard.shared.domain.MetricsRecorder;
 import com.chalknboard.shared.domain.TenantResolver;
 import com.chalknboard.shared.domain.TokenVerifier;
 import com.chalknboard.shared.infra.HttpErrors;
@@ -38,6 +39,7 @@ public class SecurityConfig {
     private static final String[] PUBLIC_ENDPOINTS = {
             "/api/v1/health/**",
             "/actuator/health/**",
+            "/actuator/prometheus",
             "/api/v1/internal/**",
             "/api/v1/auth/login",
             "/api/v1/auth/refresh",
@@ -52,6 +54,7 @@ public class SecurityConfig {
                                             TenantResolver tenantResolver,
                                             TokenVerifier tokenVerifier,
                                             StringRedisTemplate redis,
+                                            MetricsRecorder metrics,
                                             @Value("${chalknboard.base-domain}") String baseDomain,
                                             @Value("${chalknboard.rate-limit.login-per-minute}") int login,
                                             @Value("${chalknboard.rate-limit.submit-per-minute}") int submit,
@@ -75,7 +78,7 @@ public class SecurityConfig {
                     UsernamePasswordAuthenticationFilter.class)
             .addFilterAfter(new JwtAuthenticationFilter(tokenVerifier),
                     UsernamePasswordAuthenticationFilter.class)
-            .addFilterAfter(new RateLimitFilter(redis, new RateLimitFilter.Limits(login, submit, api)),
+            .addFilterAfter(new RateLimitFilter(redis, new RateLimitFilter.Limits(login, submit, api), metrics),
                     UsernamePasswordAuthenticationFilter.class);
         return http.build();
     }

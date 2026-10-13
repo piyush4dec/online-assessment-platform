@@ -15,6 +15,7 @@ import com.chalknboard.result.domain.ResultSession;
 import com.chalknboard.result.domain.ResultSessionPort;
 import com.chalknboard.shared.domain.AppClock;
 import com.chalknboard.shared.domain.BusinessRuleException;
+import com.chalknboard.shared.domain.MetricsRecorder;
 import com.chalknboard.shared.domain.QuestionType;
 import java.math.BigDecimal;
 import java.time.Clock;
@@ -45,7 +46,7 @@ class ResultApplicationServiceTest {
     private final FakeQuestions questions = new FakeQuestions();
     private final FakeExams exams = new FakeExams();
     private final ResultApplicationService service = new ResultApplicationService(results, sessions, questions,
-            exams, new AppClock(Clock.fixed(NOW, ZoneOffset.UTC)));
+            exams, new AppClock(Clock.fixed(NOW, ZoneOffset.UTC)), new MetricsRecorder() { });
 
     @Test
     void computesScoresRanksAndSummaryForEveryCompletedSession() {

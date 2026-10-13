@@ -1,0 +1,62 @@
+{
+  "title": "OAP Service Health",
+  "uid": "oap-service-health",
+  "timezone": "browser",
+  "panels": [
+    {
+      "id": 1, "type": "stat", "title": "HTTP requests / min",
+      "gridPos": {"h": 4, "w": 6, "x": 0, "y": 0},
+      "targets": [{"expr": "sum(rate(http_server_requests_seconds_count{application=\"online-assessment-platform\"}[5m])) * 60"}]
+    },
+    {
+      "id": 2, "type": "stat", "title": "HTTP 5xx / min",
+      "gridPos": {"h": 4, "w": 6, "x": 6, "y": 0},
+      "targets": [{"expr": "sum(rate(http_server_requests_seconds_count{application=\"online-assessment-platform\", status=~\"5..\"}[5m])) * 60"}]
+    },
+    {
+      "id": 3, "type": "stat", "title": "JVM heap used",
+      "gridPos": {"h": 4, "w": 6, "x": 12, "y": 0},
+      "targets": [{"expr": "sum(jvm_memory_used_bytes{application=\"online-assessment-platform\", area=\"heap\"})"}],
+      "fieldConfig": {"defaults": {"unit": "bytes"}}
+    },
+    {
+      "id": 4, "type": "stat", "title": "Hikari active connections",
+      "gridPos": {"h": 4, "w": 6, "x": 18, "y": 0},
+      "targets": [{"expr": "sum(hikaricp_connections_active{application=\"online-assessment-platform\"})"}]
+    },
+    {
+      "id": 5, "type": "timeseries", "title": "HTTP latency p50 / p95",
+      "gridPos": {"h": 8, "w": 12, "x": 0, "y": 4},
+      "targets": [
+        {"expr": "histogram_quantile(0.50, sum(rate(http_server_requests_seconds_bucket{application=\"online-assessment-platform\"}[5m])) by (le))", "legendFormat": "p50"},
+        {"expr": "histogram_quantile(0.95, sum(rate(http_server_requests_seconds_bucket{application=\"online-assessment-platform\"}[5m])) by (le))", "legendFormat": "p95"}
+      ],
+      "fieldConfig": {"defaults": {"unit": "s"}}
+    },
+    {
+      "id": 6, "type": "timeseries", "title": "JVM heap used vs max",
+      "gridPos": {"h": 8, "w": 12, "x": 12, "y": 4},
+      "targets": [
+        {"expr": "sum(jvm_memory_used_bytes{application=\"online-assessment-platform\", area=\"heap\"})", "legendFormat": "used"},
+        {"expr": "sum(jvm_memory_max_bytes{application=\"online-assessment-platform\", area=\"heap\"})", "legendFormat": "max"}
+      ],
+      "fieldConfig": {"defaults": {"unit": "bytes"}}
+    },
+    {
+      "id": 7, "type": "timeseries", "title": "DB connections (active / idle / pending)",
+      "gridPos": {"h": 8, "w": 12, "x": 0, "y": 12},
+      "targets": [
+        {"expr": "sum(hikaricp_connections_active{application=\"online-assessment-platform\"})", "legendFormat": "active"},
+        {"expr": "sum(hikaricp_connections_idle{application=\"online-assessment-platform\"})", "legendFormat": "idle"},
+        {"expr": "sum(hikaricp_connections_pending{application=\"online-assessment-platform\"})", "legendFormat": "pending"}
+      ]
+    },
+    {
+      "id": 8, "type": "timeseries", "title": "Process CPU usage",
+      "gridPos": {"h": 8, "w": 12, "x": 12, "y": 12},
+      "targets": [{"expr": "system_cpu_usage{application=\"online-assessment-platform\"}", "legendFormat": "system cpu"}]
+    }
+  ],
+  "schemaVersion": 39,
+  "version": 1
+}

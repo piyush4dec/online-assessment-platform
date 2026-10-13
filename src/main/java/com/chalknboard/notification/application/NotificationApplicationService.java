@@ -7,11 +7,14 @@ import com.chalknboard.notification.domain.EmailJob;
 import com.chalknboard.notification.domain.EmailType;
 import com.chalknboard.notification.domain.ExamDetailsPort;
 import com.chalknboard.notification.domain.ExamDetailsPort.ExamDetails;
+import com.chalknboard.shared.domain.MetricsRecorder;
 import java.time.Instant;
 import java.util.LinkedHashMap;
 import java.util.Map;
 import java.util.Objects;
 import java.util.UUID;
+import org.slf4j.Logger;
+import org.slf4j.LoggerFactory;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
@@ -27,24 +30,32 @@ public class NotificationApplicationService implements SendNotificationUseCase {
     private final EmailGateway emailGateway;
     private final CandidateNotifyPort candidates;
     private final ExamDetailsPort exams;
+    private final MetricsRecorder metrics;
+
+    private static final Logger log = LoggerFactory.getLogger(NotificationApplicationService.class);
 
     public NotificationApplicationService(EmailGateway emailGateway, CandidateNotifyPort candidates,
-                                          ExamDetailsPort exams) {
+                                          ExamDetailsPort exams, MetricsRecorder metrics) {
         this.emailGateway = Objects.requireNonNull(emailGateway);
         this.candidates = Objects.requireNonNull(candidates);
         this.exams = Objects.requireNonNull(exams);
+        this.metrics = Objects.requireNonNull(metrics);
     }
 
     @Override
     public void sendInvitationBatch(UUID examId) {
         ExamDetails exam = exams.details(examId);
+        int sent = 0;
         for (Invitee invitee : candidates.pendingInvitations(examId)) {
             Map<String, Object> variables = base(exam, invitee);
             variables.put("inviteToken", invitee.inviteToken());
             emailGateway.send(new EmailJob(invitee.email(),
                     "You're invited: " + exam.name(), EmailType.INVITATION, variables));
             candidates.markInviteSent(invitee.candidateId());
+            sent++;
         }
+        log.info("Invitation batch sent examId={} emails={}", examId, sent);
+        metrics.invitationsSent(sent);
     }
 
     @Override

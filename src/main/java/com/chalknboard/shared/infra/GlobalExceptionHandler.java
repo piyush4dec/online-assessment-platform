@@ -42,6 +42,7 @@ public class GlobalExceptionHandler {
 
     @ExceptionHandler(BusinessRuleException.class)
     public ResponseEntity<ApiError> handleBusinessRule(BusinessRuleException ex) {
+        log.debug("Request rejected code={}", ex.code());
         return respond(statusFor(ex.code()), ex.code(), ex.getMessage());
     }
 
@@ -55,6 +56,7 @@ public class GlobalExceptionHandler {
         String detail = ex.getBindingResult().getFieldErrors().stream()
                 .map(e -> e.getField() + " " + e.getDefaultMessage())
                 .collect(Collectors.joining("; "));
+        log.debug("Request validation failed detail={}", detail);
         return respond(HttpStatus.BAD_REQUEST, "VALIDATION_FAILED", detail);
     }
 

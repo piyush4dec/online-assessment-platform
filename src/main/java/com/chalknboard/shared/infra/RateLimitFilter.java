@@ -1,12 +1,15 @@
 package com.chalknboard.shared.infra;
 
 import com.chalknboard.shared.domain.AuthPrincipal;
+import com.chalknboard.shared.domain.MetricsRecorder;
 import jakarta.servlet.FilterChain;
 import jakarta.servlet.ServletException;
 import jakarta.servlet.http.HttpServletRequest;
 import jakarta.servlet.http.HttpServletResponse;
 import java.io.IOException;
 import java.time.Duration;
+import org.slf4j.Logger;
+import org.slf4j.LoggerFactory;
 import org.springframework.data.redis.core.StringRedisTemplate;
 import org.springframework.security.core.context.SecurityContextHolder;
 import org.springframework.web.filter.OncePerRequestFilter;
@@ -25,10 +28,14 @@ public class RateLimitFilter extends OncePerRequestFilter {
 
     private final StringRedisTemplate redis;
     private final Limits limits;
+    private final MetricsRecorder metrics;
 
-    public RateLimitFilter(StringRedisTemplate redis, Limits limits) {
+    private static final Logger log = LoggerFactory.getLogger(RateLimitFilter.class);
+
+    public RateLimitFilter(StringRedisTemplate redis, Limits limits, MetricsRecorder metrics) {
         this.redis = redis;
         this.limits = limits;
+        this.metrics = metrics;
     }
 
     @Override
@@ -39,19 +46,19 @@ public class RateLimitFilter extends OncePerRequestFilter {
 
         if ("POST".equalsIgnoreCase(request.getMethod()) && uri.equals("/api/v1/auth/login")) {
             if (exceeded("rate:login:" + ip, limits.login())) {
-                reject(response);
+                reject(response, uri);
                 return;
             }
         } else if ("POST".equalsIgnoreCase(request.getMethod()) && RequestPaths.isSubmitAnswer(uri)) {
             String candidateKey = candidateKey(ip);
             if (exceeded("rate:submit:" + candidateKey, limits.submit())) {
-                reject(response);
+                reject(response, uri);
                 return;
             }
         }
 
         if (exceeded("rate:api:" + ip, limits.api())) {
-            reject(response);
+            reject(response, uri);
             return;
         }
         chain.doFilter(request, response);
@@ -73,7 +80,9 @@ public class RateLimitFilter extends OncePerRequestFilter {
         return count != null && count > limit;
     }
 
-    private void reject(HttpServletResponse response) throws IOException {
+    private void reject(HttpServletResponse response, String uri) throws IOException {
+        log.warn("Rate limit exceeded uri={}", uri);
+        metrics.rateLimitRejected();
         response.setHeader("Retry-After", String.valueOf(WINDOW.toSeconds()));
         HttpErrors.write(response, 429, "RATE_LIMIT_EXCEEDED", "Too many requests");
     }

@@ -14,6 +14,8 @@ import java.util.List;
 import java.util.Optional;
 import java.util.Set;
 import java.util.UUID;
+import org.slf4j.Logger;
+import org.slf4j.LoggerFactory;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
@@ -26,6 +28,8 @@ public class CandidateApplicationService implements RegisterCandidateUseCase, Up
 
     private final CandidateRepository candidates;
     private final AppClock clock;
+
+    private static final Logger log = LoggerFactory.getLogger(CandidateApplicationService.class);
 
     public CandidateApplicationService(CandidateRepository candidates, AppClock clock) {
         this.candidates = candidates;
@@ -72,6 +76,8 @@ public class CandidateApplicationService implements RegisterCandidateUseCase, Up
                 errors.add("Row " + (i + 1) + ": " + invalid.code());
             }
         }
+        log.info("Candidate upload examId={} registered={} skipped={} errors={}", examId, registered,
+                skipped, errors.size());
         return CsvUploadResult.of(registered, skipped, errors);
     }
 

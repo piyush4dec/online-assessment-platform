@@ -12,6 +12,7 @@ import com.chalknboard.auth.domain.UserRepository;
 import com.chalknboard.shared.domain.AppClock;
 import com.chalknboard.shared.domain.BusinessRuleException;
 import com.chalknboard.shared.domain.JobQueue;
+import com.chalknboard.shared.domain.MetricsRecorder;
 import com.chalknboard.shared.domain.ResourceNotFoundException;
 import com.chalknboard.shared.domain.TenantContext;
 import com.chalknboard.shared.domain.UserRole;
@@ -19,6 +20,8 @@ import java.time.Duration;
 import java.util.Map;
 import java.util.Optional;
 import java.util.UUID;
+import org.slf4j.Logger;
+import org.slf4j.LoggerFactory;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
@@ -31,25 +34,30 @@ public class AuthApplicationService implements LoginUseCase, RefreshTokenUseCase
     /** Access tokens live 15 min, so a revocation entry needs to outlive them for the same span. */
     static final Duration REVOCATION_WINDOW = Duration.ofMinutes(15);
 
+    private static final Logger log = LoggerFactory.getLogger(AuthApplicationService.class);
+
     private final UserRepository userRepository;
     private final PasswordResetRepository resetRepository;
     private final JwtPort jwtPort;
     private final TokenStore tokenStore;
     private final JobQueue jobQueue;
     private final AppClock clock;
+    private final MetricsRecorder metrics;
 
     public AuthApplicationService(UserRepository userRepository,
                                   PasswordResetRepository resetRepository,
                                   JwtPort jwtPort,
                                   TokenStore tokenStore,
                                   JobQueue jobQueue,
-                                  AppClock clock) {
+                                  AppClock clock,
+                                  MetricsRecorder metrics) {
         this.userRepository = userRepository;
         this.resetRepository = resetRepository;
         this.jwtPort = jwtPort;
         this.tokenStore = tokenStore;
         this.jobQueue = jobQueue;
         this.clock = clock;
+        this.metrics = metrics;
     }
 
     @Override
@@ -58,7 +66,12 @@ public class AuthApplicationService implements LoginUseCase, RefreshTokenUseCase
         // Malformed or unknown email and wrong password share one code to prevent enumeration.
         User user = findActiveUser(command.email(), institutionId)
                 .filter(u -> u.verifyPassword(command.password()))
-                .orElseThrow(() -> new BusinessRuleException("INVALID_CREDENTIALS", "Invalid email or password"));
+                .orElseThrow(() -> {
+                    // Email only — never log passwords or tokens.
+                    log.warn("Login failed email='{}'", command.email());
+                    metrics.loginFailed();
+                    return new BusinessRuleException("INVALID_CREDENTIALS", "Invalid email or password");
+                });
 
         String refreshToken = UUID.randomUUID().toString();
         tokenStore.storeRefresh(refreshToken,
@@ -102,6 +115,8 @@ public class AuthApplicationService implements LoginUseCase, RefreshTokenUseCase
                     "userId", user.getId().toString(),
                     "email", user.getEmail().value(),
                     "rawToken", issued.rawToken()));
+            log.info("Password reset requested userId={}", user.getId());
+            metrics.passwordResetRequested();
         });
     }
 

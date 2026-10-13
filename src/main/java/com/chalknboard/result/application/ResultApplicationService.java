@@ -11,11 +11,14 @@ import com.chalknboard.result.domain.ResultQuestionPort;
 import com.chalknboard.result.domain.ResultExamPort;
 import com.chalknboard.shared.domain.AppClock;
 import com.chalknboard.shared.domain.BusinessRuleException;
+import com.chalknboard.shared.domain.MetricsRecorder;
 import java.time.Instant;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Objects;
 import java.util.UUID;
+import org.slf4j.Logger;
+import org.slf4j.LoggerFactory;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
@@ -32,14 +35,19 @@ public class ResultApplicationService implements ComputeResultsUseCase, GetCandi
     private final ResultQuestionPort questions;
     private final ResultExamPort exams;
     private final AppClock clock;
+    private final MetricsRecorder metrics;
+
+    private static final Logger log = LoggerFactory.getLogger(ResultApplicationService.class);
 
     public ResultApplicationService(ResultRepository results, ResultSessionPort sessions,
-                                    ResultQuestionPort questions, ResultExamPort exams, AppClock clock) {
+                                    ResultQuestionPort questions, ResultExamPort exams, AppClock clock,
+                                    MetricsRecorder metrics) {
         this.results = Objects.requireNonNull(results);
         this.sessions = Objects.requireNonNull(sessions);
         this.questions = Objects.requireNonNull(questions);
         this.exams = Objects.requireNonNull(exams);
         this.clock = Objects.requireNonNull(clock);
+        this.metrics = Objects.requireNonNull(metrics);
     }
 
     @Override
@@ -58,6 +66,8 @@ public class ResultApplicationService implements ComputeResultsUseCase, GetCandi
         ExamSummary summary = computation.summarise(computed, sessions.getRegisteredCandidateCount(examId),
                 sessions.getStartedSessionCount(examId), now);
         results.saveSummary(summary);
+        log.info("Results computed examId={} sessions={}", examId, computed.size());
+        metrics.resultsComputed(computed.size());
     }
 
     @Override

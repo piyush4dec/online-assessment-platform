@@ -1,0 +1,68 @@
+{
+  "title": "OAP Business Funnel",
+  "uid": "oap-business-funnel",
+  "timezone": "browser",
+  "panels": [
+    {
+      "id": 1, "type": "stat", "title": "Exams published (total)",
+      "gridPos": {"h": 4, "w": 6, "x": 0, "y": 0},
+      "targets": [{"expr": "oap_exam_published_total{application=\"online-assessment-platform\"}"}]
+    },
+    {
+      "id": 2, "type": "stat", "title": "Sessions started (total)",
+      "gridPos": {"h": 4, "w": 6, "x": 6, "y": 0},
+      "targets": [{"expr": "oap_session_started_total{application=\"online-assessment-platform\"}"}]
+    },
+    {
+      "id": 3, "type": "stat", "title": "Sessions completed (total)",
+      "gridPos": {"h": 4, "w": 6, "x": 12, "y": 0},
+      "targets": [{"expr": "oap_session_completed_total{application=\"online-assessment-platform\"}"}]
+    },
+    {
+      "id": 4, "type": "stat", "title": "Answers submitted (total)",
+      "gridPos": {"h": 4, "w": 6, "x": 18, "y": 0},
+      "targets": [{"expr": "oap_answer_submitted_total{application=\"online-assessment-platform\"}"}]
+    },
+    {
+      "id": 5, "type": "timeseries", "title": "Exam lifecycle events / min",
+      "gridPos": {"h": 8, "w": 12, "x": 0, "y": 4},
+      "targets": [
+        {"expr": "sum(rate(oap_exam_published_total[5m])) * 60", "legendFormat": "published"},
+        {"expr": "sum(rate(oap_exam_force_closed_total[5m])) * 60", "legendFormat": "force-closed"},
+        {"expr": "sum(rate(oap_exam_paused_total[5m])) * 60", "legendFormat": "paused"},
+        {"expr": "sum(rate(oap_exam_resumed_total[5m])) * 60", "legendFormat": "resumed"}
+      ]
+    },
+    {
+      "id": 6, "type": "timeseries", "title": "Candidate activity / min",
+      "gridPos": {"h": 8, "w": 12, "x": 12, "y": 4},
+      "targets": [
+        {"expr": "sum(rate(oap_session_started_total[5m])) * 60", "legendFormat": "sessions started"},
+        {"expr": "sum(rate(oap_session_completed_total[5m])) * 60", "legendFormat": "sessions completed"},
+        {"expr": "sum(rate(oap_answer_submitted_total[5m])) * 60", "legendFormat": "answers submitted"},
+        {"expr": "sum(rate(oap_session_reconnected_total[5m])) * 60", "legendFormat": "reconnects"}
+      ]
+    },
+    {
+      "id": 7, "type": "timeseries", "title": "Notifications & results",
+      "gridPos": {"h": 8, "w": 12, "x": 0, "y": 12},
+      "targets": [
+        {"expr": "sum(rate(oap_notification_invitations_sent_total[5m])) * 60", "legendFormat": "invitations sent"},
+        {"expr": "sum(rate(oap_results_computed_total[5m])) * 60", "legendFormat": "results computed"},
+        {"expr": "sum(rate(oap_results_sessions_total[5m])) * 60", "legendFormat": "sessions scored"}
+      ]
+    },
+    {
+      "id": 8, "type": "timeseries", "title": "Security & failure signals / min",
+      "gridPos": {"h": 8, "w": 12, "x": 12, "y": 12},
+      "targets": [
+        {"expr": "sum(rate(oap_auth_login_failed_total[5m])) * 60", "legendFormat": "login failed"},
+        {"expr": "sum(rate(oap_ratelimit_rejected_total[5m])) * 60", "legendFormat": "rate-limit rejected"},
+        {"expr": "sum(rate(oap_email_send_failed_total[5m])) * 60", "legendFormat": "email send failed"},
+        {"expr": "sum(rate(oap_job_enqueue_failed_total[5m])) * 60", "legendFormat": "job enqueue failed"}
+      ]
+    }
+  ],
+  "schemaVersion": 39,
+  "version": 1
+}

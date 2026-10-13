@@ -10,6 +10,8 @@ import jakarta.servlet.http.HttpServletResponse;
 import java.io.IOException;
 import java.util.Optional;
 import java.util.UUID;
+import org.slf4j.Logger;
+import org.slf4j.LoggerFactory;
 import org.slf4j.MDC;
 import org.springframework.web.filter.OncePerRequestFilter;
 
@@ -24,6 +26,8 @@ public class TenantFilter extends OncePerRequestFilter {
 
     private final TenantResolver tenantResolver;
     private final String baseDomain;
+
+    private static final Logger log = LoggerFactory.getLogger(TenantFilter.class);
 
     public TenantFilter(TenantResolver tenantResolver, String baseDomain) {
         this.tenantResolver = tenantResolver;
@@ -40,6 +44,7 @@ public class TenantFilter extends OncePerRequestFilter {
 
         Optional<UUID> institutionId = resolve(request);
         if (institutionId.isEmpty()) {
+            log.warn("Unknown tenant uri={}", request.getRequestURI());
             HttpErrors.write(response, 404, "TENANT_NOT_FOUND", "Unknown institution");
             return;
         }

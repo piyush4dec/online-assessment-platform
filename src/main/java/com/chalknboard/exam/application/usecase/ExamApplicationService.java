@@ -24,6 +24,7 @@ import com.chalknboard.shared.domain.AppClock;
 import com.chalknboard.shared.domain.BusinessRuleException;
 import com.chalknboard.shared.domain.JobQueue;
 import com.chalknboard.shared.domain.JobQueue.JobType;
+import com.chalknboard.shared.domain.MetricsRecorder;
 import com.chalknboard.shared.domain.ResourceNotFoundException;
 import com.chalknboard.shared.domain.TenantContext;
 import java.time.Duration;
@@ -33,6 +34,8 @@ import java.util.List;
 import java.util.Map;
 import java.util.Objects;
 import java.util.UUID;
+import org.slf4j.Logger;
+import org.slf4j.LoggerFactory;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
@@ -45,6 +48,8 @@ public class ExamApplicationService implements CreateExamUseCase, UpdateExamUseC
     /** Reminder cadence (HLD §8.3): an exam is reminded once, in the 5-minute slice ending 24 h before start. */
     static final Duration REMINDER_SLICE = Duration.ofMinutes(5);
 
+    private static final Logger log = LoggerFactory.getLogger(ExamApplicationService.class);
+
     private final ExamRepository examRepository;
     private final ExamStateCache examStateCache;
     private final JobQueue jobQueue;
@@ -52,6 +57,7 @@ public class ExamApplicationService implements CreateExamUseCase, UpdateExamUseC
     private final QuestionCountPort questionCount;
     private final CandidateCountPort candidateCount;
     private final SessionLifecyclePort sessions;
+    private final MetricsRecorder metrics;
 
     public ExamApplicationService(ExamRepository examRepository,
                                   ExamStateCache examStateCache,
@@ -59,7 +65,8 @@ public class ExamApplicationService implements CreateExamUseCase, UpdateExamUseC
                                   AppClock clock,
                                   QuestionCountPort questionCount,
                                   CandidateCountPort candidateCount,
-                                  SessionLifecyclePort sessions) {
+                                  SessionLifecyclePort sessions,
+                                  MetricsRecorder metrics) {
         this.examRepository = examRepository;
         this.examStateCache = examStateCache;
         this.jobQueue = jobQueue;
@@ -67,13 +74,17 @@ public class ExamApplicationService implements CreateExamUseCase, UpdateExamUseC
         this.questionCount = questionCount;
         this.candidateCount = candidateCount;
         this.sessions = sessions;
+        this.metrics = metrics;
     }
 
     @Override
     public ExamResponse create(CreateExamCommand command, UUID createdBy) {
         Exam exam = Exam.create(TenantContext.require(), command.name(), command.examType(),
                 command.instructions(), command.config(), command.window(), createdBy, clock.now());
-        return ExamResponse.from(examRepository.save(exam));
+        Exam saved = examRepository.save(exam);
+        log.info("Exam created examId={} name='{}'", saved.getId(), command.name());
+        metrics.examCreated();
+        return ExamResponse.from(saved);
     }
 
     @Override
@@ -126,7 +137,8 @@ public class ExamApplicationService implements CreateExamUseCase, UpdateExamUseC
         examRepository.save(exam);
         examStateCache.putState(examId, ExamState.PUBLISHED);
         jobQueue.enqueue(JobType.SEND_INVITATION_BATCH, Map.of("examId", examId.toString()));
-
+        log.info("Exam published examId={} questions={} candidates={}", examId, questions, candidates);
+        metrics.examPublished();
     }
 
     @Override
@@ -138,6 +150,8 @@ public class ExamApplicationService implements CreateExamUseCase, UpdateExamUseC
         examStateCache.putState(examId, ExamState.PAUSED);
         examStateCache.putPausedAt(examId, now.toEpochMilli());
         logAdminEvent(examId, adminId, "EXAM_PAUSED");
+        log.info("Exam paused examId={} adminId={}", examId, adminId);
+        metrics.examPaused();
     }
 
     @Override
@@ -152,6 +166,8 @@ public class ExamApplicationService implements CreateExamUseCase, UpdateExamUseC
         examStateCache.putState(examId, ExamState.LIVE);
         sessions.shiftTimers(examId, now.toEpochMilli() - pausedAt);
         logAdminEvent(examId, adminId, "EXAM_RESUMED");
+        log.info("Exam resumed examId={} adminId={}", examId, adminId);
+        metrics.examResumed();
     }
 
     @Override
@@ -163,6 +179,8 @@ public class ExamApplicationService implements CreateExamUseCase, UpdateExamUseC
         sessions.autoSubmitAll(examId);
         jobQueue.enqueue(JobType.COMPUTE_RESULTS, Map.of("examId", examId.toString()));
         logAdminEvent(examId, adminId, "EXAM_FORCE_CLOSED");
+        log.info("Exam force-closed examId={} adminId={}", examId, adminId);
+        metrics.examForceClosed();
     }
 
     @Override
@@ -170,6 +188,8 @@ public class ExamApplicationService implements CreateExamUseCase, UpdateExamUseC
         Exam exam = requireOwned(examId);
         exam.archive(clock.now());
         examRepository.save(exam);
+        log.info("Exam archived examId={}", examId);
+        metrics.examArchived();
     }
 
     @Override
