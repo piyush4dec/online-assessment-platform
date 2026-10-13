@@ -69,7 +69,11 @@ connection limits are below 20k. `scripts/docker-compose.loadtest.yml` changes:
 
 Expected JVM heap with `mem_limit 6g` + `MaxRAMPercentage=70` ≈ **4.5 GiB** (verify with
 `docker exec oap-backend sh -c 'java $JAVA_OPTS -XX:+PrintFlagsFinal -version 2>/dev/null | grep MaxHeapSize'`).
-Also give the VM enough: **≥ 8 vCPU / ≥ 16 GiB** (`colima start --cpu 8 --memory 16`).
+Sizing (what this exercise actually showed): **memory is the binding constraint** — budget **~8 GiB** for the
+app stack (backend heap ≥ 4 GiB ⇒ container ~6 GiB, plus Postgres/Redis/OS). CPU was **not isolated**: the
+8 vCPU / 16 GiB used here (`colima start --cpu 8 --memory 16`) only covered target **plus a co-located
+generator**, so treat the app's core count as unproven — run the generator off-box and measure. Revert the
+box afterwards (`colima start --cpu 4 --memory 6`).
 
 ## Runbook
 

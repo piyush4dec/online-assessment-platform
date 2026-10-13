@@ -174,12 +174,16 @@ java.lang.OutOfMemoryError: Java heap space   (repeated)</pre>
     <tr><td>Backend DB pool</td><td><code>SPRING_DATASOURCE_HIKARI_MAXIMUM_POOL_SIZE=100</code>, connection timeout 120s</td></tr>
     <tr><td>Tomcat</td><td><code>max-connections=25000</code>, <code>accept-count=2000</code></td></tr>
     <tr><td>Postgres</td><td><code>max_connections=400</code>, <code>shared_buffers=512MB</code>, <code>effective_cache_size=3GB</code></td></tr>
-    <tr><td>Target host / VM</td><td><b>≥ 8 vCPU / ≥ 16 GiB</b> for backend + DB + Redis <i>alone</i></td></tr>
-    <tr><td>Generator</td><td>Separate box (or distributed): ~4 vCPU / ≥ 4 GiB; 1 keep-alive connection per VU</td></tr>
+    <tr><td>Target host / VM — <b>memory (hard requirement)</b></td><td>Budget <b>~8 GiB</b>: backend heap ≥ 4 GiB (container <code>~6 GiB</code>) + Postgres/Redis/OS</td></tr>
+    <tr><td>Target host / VM — <b>CPU (unproven)</b></td><td>Not isolated — the co-located generator consumed ~4–5 cores. Run the generator off-box and measure; 4 vCPU <i>may</i> suffice for the app, but this was never confirmed.</td></tr>
+    <tr><td>Generator</td><td>Off-box / distributed: ~4 vCPU / ≥ 4 GiB; 1 keep-alive connection per VU</td></tr>
     <tr><td>Kernel (test host only)</td><td><code>net.core.somaxconn ≥ 4096</code>; container netns port range ≈ 28k</td></tr>
   </table>
   <div class="note">The full tuned override lives at
-  <code>.opencode/skills/load-test/scripts/docker-compose.loadtest.yml</code>.</div>
+  <code>.opencode/skills/load-test/scripts/docker-compose.loadtest.yml</code>.
+  <b>20k was never a clean pass</b> (v2 was inconclusive), so the CPU line above is a hypothesis, not a measured
+  requirement — only the memory line is supported by evidence. The dev environment was reverted to defaults
+  afterwards: Colima <b>4 vCPU / 6 GiB</b>, backend <code>mem_limit=640m</code>, Hikari pool 5.</div>
   </section>
 
   <section id="recs">
