@@ -24,7 +24,6 @@ import com.chalknboard.shared.domain.AppClock;
 import com.chalknboard.shared.domain.BusinessRuleException;
 import com.chalknboard.shared.domain.JobQueue;
 import com.chalknboard.shared.domain.JobQueue.JobType;
-import com.chalknboard.shared.domain.MetricsRecorder;
 import com.chalknboard.shared.domain.ResourceNotFoundException;
 import com.chalknboard.shared.domain.TenantContext;
 import java.time.Duration;
@@ -57,7 +56,6 @@ public class ExamApplicationService implements CreateExamUseCase, UpdateExamUseC
     private final QuestionCountPort questionCount;
     private final CandidateCountPort candidateCount;
     private final SessionLifecyclePort sessions;
-    private final MetricsRecorder metrics;
 
     public ExamApplicationService(ExamRepository examRepository,
                                   ExamStateCache examStateCache,
@@ -65,8 +63,7 @@ public class ExamApplicationService implements CreateExamUseCase, UpdateExamUseC
                                   AppClock clock,
                                   QuestionCountPort questionCount,
                                   CandidateCountPort candidateCount,
-                                  SessionLifecyclePort sessions,
-                                  MetricsRecorder metrics) {
+                                  SessionLifecyclePort sessions) {
         this.examRepository = examRepository;
         this.examStateCache = examStateCache;
         this.jobQueue = jobQueue;
@@ -74,7 +71,6 @@ public class ExamApplicationService implements CreateExamUseCase, UpdateExamUseC
         this.questionCount = questionCount;
         this.candidateCount = candidateCount;
         this.sessions = sessions;
-        this.metrics = metrics;
     }
 
     @Override
@@ -83,7 +79,6 @@ public class ExamApplicationService implements CreateExamUseCase, UpdateExamUseC
                 command.instructions(), command.config(), command.window(), createdBy, clock.now());
         Exam saved = examRepository.save(exam);
         log.info("Exam created examId={} name='{}'", saved.getId(), command.name());
-        metrics.examCreated();
         return ExamResponse.from(saved);
     }
 
@@ -138,7 +133,6 @@ public class ExamApplicationService implements CreateExamUseCase, UpdateExamUseC
         examStateCache.putState(examId, ExamState.PUBLISHED);
         jobQueue.enqueue(JobType.SEND_INVITATION_BATCH, Map.of("examId", examId.toString()));
         log.info("Exam published examId={} questions={} candidates={}", examId, questions, candidates);
-        metrics.examPublished();
     }
 
     @Override
@@ -151,7 +145,6 @@ public class ExamApplicationService implements CreateExamUseCase, UpdateExamUseC
         examStateCache.putPausedAt(examId, now.toEpochMilli());
         logAdminEvent(examId, adminId, "EXAM_PAUSED");
         log.info("Exam paused examId={} adminId={}", examId, adminId);
-        metrics.examPaused();
     }
 
     @Override
@@ -167,7 +160,6 @@ public class ExamApplicationService implements CreateExamUseCase, UpdateExamUseC
         sessions.shiftTimers(examId, now.toEpochMilli() - pausedAt);
         logAdminEvent(examId, adminId, "EXAM_RESUMED");
         log.info("Exam resumed examId={} adminId={}", examId, adminId);
-        metrics.examResumed();
     }
 
     @Override
@@ -180,7 +172,6 @@ public class ExamApplicationService implements CreateExamUseCase, UpdateExamUseC
         jobQueue.enqueue(JobType.COMPUTE_RESULTS, Map.of("examId", examId.toString()));
         logAdminEvent(examId, adminId, "EXAM_FORCE_CLOSED");
         log.info("Exam force-closed examId={} adminId={}", examId, adminId);
-        metrics.examForceClosed();
     }
 
     @Override
@@ -189,7 +180,6 @@ public class ExamApplicationService implements CreateExamUseCase, UpdateExamUseC
         exam.archive(clock.now());
         examRepository.save(exam);
         log.info("Exam archived examId={}", examId);
-        metrics.examArchived();
     }
 
     @Override

@@ -1,11 +1,12 @@
 package com.chalknboard.shared.domain;
 
 /**
- * Framework-free port for business-event counters. Lives in the domain so application services can
- * record funnel events without depending on Micrometer; the implementation
- * ({@code MicrometerMetricsRecorder}, shared infra) bridges to the registry.
+ * Framework-free counting engine for business events. Application services stay free of metrics
+ * calls — a single AspectJ aspect ({@code BusinessMetricsAspect}, shared infra) observes their
+ * public methods and records here; the Micrometer bridge ({@code MicrometerMetricsRecorder})
+ * exposes the counters to Prometheus.
  *
- * <p>All methods are default no-ops so unit tests can pass {@code new MetricsRecorder() {}}.
+ * <p>All methods are default no-ops so tests can pass lightweight fakes.
  * Cardinality rule: no tenant/exam/candidate ids as tags — aggregate only, drill down via logs.
  */
 public interface MetricsRecorder {

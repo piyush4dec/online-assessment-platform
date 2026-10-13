@@ -7,7 +7,6 @@ import com.chalknboard.notification.domain.EmailGateway;
 import com.chalknboard.notification.domain.EmailJob;
 import com.chalknboard.notification.domain.EmailType;
 import com.chalknboard.notification.domain.ExamDetailsPort;
-import com.chalknboard.shared.domain.MetricsRecorder;
 import java.time.Instant;
 import java.util.ArrayList;
 import java.util.List;
@@ -24,7 +23,7 @@ class NotificationApplicationServiceTest {
     private final FakeCandidates candidates = new FakeCandidates();
     private final FakeExams exams = new FakeExams();
     private final NotificationApplicationService service =
-            new NotificationApplicationService(gateway, candidates, exams, new MetricsRecorder() { });
+            new NotificationApplicationService(gateway, candidates, exams);
 
     @BeforeEach
     void setUp() {

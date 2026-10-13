@@ -29,7 +29,6 @@ import com.chalknboard.shared.domain.AppClock;
 import com.chalknboard.shared.domain.BusinessRuleException;
 import com.chalknboard.shared.domain.JobQueue;
 import com.chalknboard.shared.domain.JobQueue.JobType;
-import com.chalknboard.shared.domain.MetricsRecorder;
 import com.chalknboard.shared.domain.ResourceNotFoundException;
 import com.chalknboard.shared.domain.TenantContext;
 import java.math.BigDecimal;
@@ -65,8 +64,7 @@ class ExamApplicationServiceTest {
     @BeforeEach
     void setUp() {
         service = new ExamApplicationService(exams, state, jobs,
-                new AppClock(Clock.fixed(NOW, ZoneOffset.UTC)), questions, candidates, sessions,
-                new MetricsRecorder() { });
+                new AppClock(Clock.fixed(NOW, ZoneOffset.UTC)), questions, candidates, sessions);
         TenantContext.set(institution);
     }
 

@@ -1,7 +1,6 @@
 package com.chalknboard.shared.infra;
 
 import com.chalknboard.shared.domain.JobQueue;
-import com.chalknboard.shared.domain.MetricsRecorder;
 import com.chalknboard.shared.domain.TenantContext;
 import java.util.LinkedHashMap;
 import java.util.Map;
@@ -18,13 +17,11 @@ public class RedisJobQueue implements JobQueue {
     static final String FIELD_INSTITUTION_ID = "institutionId";
 
     private final StringRedisTemplate redis;
-    private final MetricsRecorder metrics;
 
     private static final Logger log = LoggerFactory.getLogger(RedisJobQueue.class);
 
-    public RedisJobQueue(StringRedisTemplate redis, MetricsRecorder metrics) {
+    public RedisJobQueue(StringRedisTemplate redis) {
         this.redis = Objects.requireNonNull(redis);
-        this.metrics = Objects.requireNonNull(metrics);
     }
 
     @Override
@@ -38,7 +35,6 @@ public class RedisJobQueue implements JobQueue {
             redis.opsForStream().add(MapRecord.create(type.stream().key(), fields));
         } catch (RuntimeException ex) {
             log.warn("Job enqueue failed type={}", type);
-            metrics.jobEnqueueFailed();
             throw ex;
         }
     }

@@ -8,7 +8,6 @@ import com.chalknboard.notification.domain.EmailGateway;
 import com.chalknboard.notification.domain.ExamDetailsPort;
 import com.chalknboard.shared.application.JobHandler;
 import com.chalknboard.shared.domain.JobQueue.JobType;
-import com.chalknboard.shared.domain.MetricsRecorder;
 import java.util.Map;
 import java.util.UUID;
 import java.util.function.Consumer;
@@ -22,9 +21,9 @@ import org.springframework.mail.javamail.JavaMailSender;
 class NotificationConfig {
 
     @Bean
-    EmailGateway emailGateway(ObjectProvider<JavaMailSender> mailSender, MetricsRecorder metrics) {
+    EmailGateway emailGateway(ObjectProvider<JavaMailSender> mailSender) {
         JavaMailSender sender = mailSender.getIfAvailable();
-        return sender != null ? new SmtpEmailAdapter(sender, metrics) : new LoggingEmailGateway();
+        return sender != null ? new SmtpEmailAdapter(sender) : new LoggingEmailGateway();
     }
 
     @Bean

@@ -22,7 +22,6 @@ import com.chalknboard.shared.domain.AppClock;
 import com.chalknboard.shared.domain.AuthPrincipal;
 import com.chalknboard.shared.domain.BusinessRuleException;
 import com.chalknboard.shared.domain.JobQueue;
-import com.chalknboard.shared.domain.MetricsRecorder;
 import com.chalknboard.shared.domain.ResourceNotFoundException;
 import java.util.LinkedHashMap;
 import java.util.HashSet;
@@ -59,7 +58,6 @@ public class SessionApplicationService implements VerifySessionUseCase, StartExa
     private final com.chalknboard.question.application.QuestionQueryUseCase questionQuery;
     private final JobQueue jobQueue;
     private final AppClock clock;
-    private final MetricsRecorder metrics;
 
     /** TTL for the per-exam question-id cache; a miss simply reloads from the database. */
     private static final long QUESTION_IDS_TTL_SECS = 6 * 60 * 60;
@@ -71,8 +69,7 @@ public SessionApplicationService(SessionRepository sessionRepository, AnswerRepo
                                       SessionStateStore sessionStateStore, ExamStatePort examStatePort,
                                       CandidatePort candidatePort, QuestionPort questionPort, JwtPort jwtPort,
                                        JobQueue jobQueue, AppClock clock,
-                                       com.chalknboard.question.application.QuestionQueryUseCase questionQuery,
-                                       MetricsRecorder metrics) {
+                                       com.chalknboard.question.application.QuestionQueryUseCase questionQuery) {
         this.sessionRepository = Objects.requireNonNull(sessionRepository);
         this.answerRepository = Objects.requireNonNull(answerRepository);
         this.recoveryRequestRepository = Objects.requireNonNull(recoveryRequestRepository);
@@ -84,7 +81,6 @@ public SessionApplicationService(SessionRepository sessionRepository, AnswerRepo
         this.jobQueue = Objects.requireNonNull(jobQueue);
         this.clock = Objects.requireNonNull(clock);
         this.questionQuery = Objects.requireNonNull(questionQuery);
-        this.metrics = Objects.requireNonNull(metrics);
     }
 
     // ── VERIFY ───────────────────────────────────────────────────
@@ -125,7 +121,6 @@ public SessionApplicationService(SessionRepository sessionRepository, AnswerRepo
                 candidate.institutionId());
         log.info("Session started sessionId={} examId={} candidateId={}", session.getId(), examId,
                 candidate.candidateId());
-        metrics.sessionStarted();
         return new StartSessionResponse(session.getId(), token, first,
                 session.getTimer().umbrellaRemainingMs(), config.defaultQuestionSecs());
     }
@@ -161,10 +156,8 @@ public SessionApplicationService(SessionRepository sessionRepository, AnswerRepo
         if (record.nextQuestionIdx() >= total) {
             triggerAutoSubmit(session, examId, SubmitReason.CANDIDATE);
             log.info("Session completed sessionId={} examId={}", sessionId, examId);
-            metrics.sessionCompleted();
             return new SubmitAnswerResponse(null, record.remainingMs(), true);
         }
-        metrics.answerSubmitted();
         answerRepository.saveAll(session.drainPendingAnswers());
         SessionExamConfig config = examStatePort.getConfig(examId);
         SessionQuestion next = loadQuestion(examId, record.nextQuestionIdx(),
@@ -192,7 +185,6 @@ public SessionApplicationService(SessionRepository sessionRepository, AnswerRepo
         long remaining = session.reconnect(clock.nowEpochMs());
         sessionRepository.save(session);
         log.debug("Session reconnected sessionId={} examId={}", sessionId, session.getExamId());
-        metrics.sessionReconnected();
 
         SessionExamConfig config = examStatePort.getConfig(session.getExamId());
         sessionStateStore.save(session.getCandidateId(), session.getExamId(), session.toRedisState(),
@@ -275,7 +267,6 @@ public SessionApplicationService(SessionRepository sessionRepository, AnswerRepo
         jobQueue.enqueue(JobQueue.JobType.SEND_RECOVERY_EMAIL, payload);
         log.info("Recovery approved sessionId={} examId={} adminId={}", sessionId, session.getExamId(),
                 adminId);
-        metrics.recoveryApproved();
     }
 
     // ── RESULT SOURCE (async results worker; no tenant context) ──

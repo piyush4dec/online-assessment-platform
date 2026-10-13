@@ -12,7 +12,6 @@ import com.chalknboard.auth.domain.UserRepository;
 import com.chalknboard.shared.domain.AppClock;
 import com.chalknboard.shared.domain.BusinessRuleException;
 import com.chalknboard.shared.domain.JobQueue;
-import com.chalknboard.shared.domain.MetricsRecorder;
 import com.chalknboard.shared.domain.ResourceNotFoundException;
 import com.chalknboard.shared.domain.TenantContext;
 import com.chalknboard.shared.domain.UserRole;
@@ -42,22 +41,19 @@ public class AuthApplicationService implements LoginUseCase, RefreshTokenUseCase
     private final TokenStore tokenStore;
     private final JobQueue jobQueue;
     private final AppClock clock;
-    private final MetricsRecorder metrics;
 
     public AuthApplicationService(UserRepository userRepository,
                                   PasswordResetRepository resetRepository,
                                   JwtPort jwtPort,
                                   TokenStore tokenStore,
                                   JobQueue jobQueue,
-                                  AppClock clock,
-                                  MetricsRecorder metrics) {
+                                  AppClock clock) {
         this.userRepository = userRepository;
         this.resetRepository = resetRepository;
         this.jwtPort = jwtPort;
         this.tokenStore = tokenStore;
         this.jobQueue = jobQueue;
         this.clock = clock;
-        this.metrics = metrics;
     }
 
     @Override
@@ -69,7 +65,6 @@ public class AuthApplicationService implements LoginUseCase, RefreshTokenUseCase
                 .orElseThrow(() -> {
                     // Email only — never log passwords or tokens.
                     log.warn("Login failed email='{}'", command.email());
-                    metrics.loginFailed();
                     return new BusinessRuleException("INVALID_CREDENTIALS", "Invalid email or password");
                 });
 
@@ -116,7 +111,6 @@ public class AuthApplicationService implements LoginUseCase, RefreshTokenUseCase
                     "email", user.getEmail().value(),
                     "rawToken", issued.rawToken()));
             log.info("Password reset requested userId={}", user.getId());
-            metrics.passwordResetRequested();
         });
     }
 

@@ -6,7 +6,6 @@ import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
 
 import com.chalknboard.shared.domain.JobQueue.JobType;
-import com.chalknboard.shared.domain.MetricsRecorder;
 import com.chalknboard.shared.domain.TenantContext;
 import java.util.Map;
 import java.util.UUID;
@@ -22,7 +21,7 @@ class RedisJobQueueTest {
     @SuppressWarnings("unchecked")
     private final StreamOperations<String, Object, Object> streams = mock(StreamOperations.class);
     private final StringRedisTemplate redis = mock(StringRedisTemplate.class);
-    private final RedisJobQueue queue = new RedisJobQueue(redis, new MetricsRecorder() { });
+    private final RedisJobQueue queue = new RedisJobQueue(redis);
 
     @AfterEach
     void cleanup() {

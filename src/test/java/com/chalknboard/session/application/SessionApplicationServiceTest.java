@@ -26,7 +26,6 @@ import com.chalknboard.shared.domain.AppClock;
 import com.chalknboard.shared.domain.AuthPrincipal;
 import com.chalknboard.shared.domain.BusinessRuleException;
 import com.chalknboard.shared.domain.JobQueue;
-import com.chalknboard.shared.domain.MetricsRecorder;
 import com.chalknboard.shared.domain.QuestionType;
 import com.chalknboard.shared.domain.ResourceNotFoundException;
 import com.chalknboard.shared.domain.UserRole;
@@ -78,7 +77,7 @@ class SessionApplicationServiceTest {
         service = new SessionApplicationService(sessions, answers, recoveries, stateStore, examState,
                 candidates, questions, new FakeJwt(), jobs,
                 new AppClock(Clock.fixed(NOW, ZoneOffset.UTC)),
-                new QuestionQueryStub(), new MetricsRecorder() { });
+                new QuestionQueryStub());
     }
 
     // ── VERIFY / START ───────────────────────────────────────────

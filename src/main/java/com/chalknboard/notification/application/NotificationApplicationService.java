@@ -7,7 +7,6 @@ import com.chalknboard.notification.domain.EmailJob;
 import com.chalknboard.notification.domain.EmailType;
 import com.chalknboard.notification.domain.ExamDetailsPort;
 import com.chalknboard.notification.domain.ExamDetailsPort.ExamDetails;
-import com.chalknboard.shared.domain.MetricsRecorder;
 import java.time.Instant;
 import java.util.LinkedHashMap;
 import java.util.Map;
@@ -30,16 +29,14 @@ public class NotificationApplicationService implements SendNotificationUseCase {
     private final EmailGateway emailGateway;
     private final CandidateNotifyPort candidates;
     private final ExamDetailsPort exams;
-    private final MetricsRecorder metrics;
 
     private static final Logger log = LoggerFactory.getLogger(NotificationApplicationService.class);
 
     public NotificationApplicationService(EmailGateway emailGateway, CandidateNotifyPort candidates,
-                                          ExamDetailsPort exams, MetricsRecorder metrics) {
+                                          ExamDetailsPort exams) {
         this.emailGateway = Objects.requireNonNull(emailGateway);
         this.candidates = Objects.requireNonNull(candidates);
         this.exams = Objects.requireNonNull(exams);
-        this.metrics = Objects.requireNonNull(metrics);
     }
 
     @Override
@@ -55,7 +52,6 @@ public class NotificationApplicationService implements SendNotificationUseCase {
             sent++;
         }
         log.info("Invitation batch sent examId={} emails={}", examId, sent);
-        metrics.invitationsSent(sent);
     }
 
     @Override
