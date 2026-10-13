@@ -8,6 +8,10 @@ public interface QuestionPort {
 
     SessionQuestion getForCandidate(UUID examId, int idx, Long seed, boolean shuffle);
 
+    SessionQuestion getById(UUID examId, UUID questionId, int idx, int total, Long seed, boolean shuffle);
+
+    List<UUID> shuffleIds(List<UUID> ids, Long seed);
+
     List<UUID> getAllActiveIds(UUID examId);
 
     int countActive(UUID examId);

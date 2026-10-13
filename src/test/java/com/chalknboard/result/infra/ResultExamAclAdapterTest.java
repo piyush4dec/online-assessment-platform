@@ -23,7 +23,7 @@ class ResultExamAclAdapterTest {
     void mapsTheScoringRelevantConfig() {
         exams.name = "Midterm";
         exams.config = new ExamConfig(600, 45, new BigDecimal("2.5"), true, true, false, false,
-                true, 3, 900, 60, true);
+                true, 3, 900, 60, true, false);
 
         ResultExamConfig config = adapter.getConfig(EXAM);
 
@@ -43,7 +43,7 @@ class ResultExamAclAdapterTest {
         ExamState state = ExamState.COMPLETED;
         String name = "Midterm";
         ExamConfig config = new ExamConfig(600, 45, BigDecimal.ONE, true, true, false, false,
-                true, 3, 900, 60, true);
+                true, 3, 900, 60, true, false);
 
         @Override
         public Optional<ExamState> statusForCurrentTenant(UUID examId) {

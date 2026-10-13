@@ -54,12 +54,14 @@ public class ExamController {
             int maxRecoveryAttempts,
             int graceWindowSecs,
             int disconnectTimeoutSecs,
-            boolean sendReminder) {
+            boolean sendReminder,
+            Boolean showAnswerFeedback) {
 
         ExamConfig toDomain() {
             return new ExamConfig(umbrellaDurationSecs, defaultQuestionSecs, marksPerCorrect,
                     showScoreToCandidate, showCorrectAnswers, randomizeQuestions, randomizeOptions,
-                    allowRecovery, maxRecoveryAttempts, graceWindowSecs, disconnectTimeoutSecs, sendReminder);
+                    allowRecovery, maxRecoveryAttempts, graceWindowSecs, disconnectTimeoutSecs, sendReminder,
+                    Boolean.TRUE.equals(showAnswerFeedback));
         }
     }
 

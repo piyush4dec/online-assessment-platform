@@ -48,6 +48,19 @@ class QuestionAclAdapterTest {
         }
 
         @Override
+        public QuestionForCandidate getById(UUID examId, UUID questionId, int index, int total, Long seed,
+                boolean shuffleOptions) {
+            return new QuestionForCandidate(questionId, index, total, "What is 2+2?", QuestionType.MCQ_SINGLE, 45,
+                    List.of(new QuestionForCandidate.Option("A", "Four"),
+                            new QuestionForCandidate.Option("B", "Five")));
+        }
+
+        @Override
+        public List<UUID> shuffleIds(List<UUID> authoredOrderIds, Long seed) {
+            return authoredOrderIds;
+        }
+
+        @Override
         public List<UUID> getAllActiveIds(UUID examId) {
             return List.of(QUESTION);
         }

@@ -26,7 +26,8 @@ public final class ExamMapper {
                 entity.getMaxRecoveryAttempts(),
                 entity.getGraceWindowSecs(),
                 entity.getDisconnectTimeoutSecs(),
-                entity.isSendReminder());
+                entity.isSendReminder(),
+                entity.isShowAnswerFeedback());
         return Exam.reconstitute(
                 entity.getId(),
                 entity.getInstitutionId(),
@@ -65,6 +66,7 @@ public final class ExamMapper {
                 config.graceWindowSecs(),
                 config.disconnectTimeoutSecs(),
                 config.sendReminder(),
+                config.showAnswerFeedback(),
                 exam.getCreatedBy(),
                 exam.getCreatedAt(),
                 exam.getUpdatedAt());

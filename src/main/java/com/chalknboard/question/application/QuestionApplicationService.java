@@ -10,7 +10,10 @@ import com.chalknboard.shared.domain.BusinessRuleException;
 import com.chalknboard.shared.domain.ResourceNotFoundException;
 import com.chalknboard.shared.domain.TenantContext;
 import java.util.ArrayList;
+import java.util.Collections;
+import java.util.Comparator;
 import java.util.List;
+import java.util.Random;
 import java.util.UUID;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
@@ -101,8 +104,34 @@ public class QuestionApplicationService implements AddQuestionUseCase, UpdateQue
 
     @Override
     @Transactional(readOnly = true)
+    public QuestionForCandidate getById(UUID examId, UUID questionId, int index, int total, Long seed,
+            boolean shuffleOptions) {
+        Question question = questionRepository.findById(questionId)
+                .filter(Question::isActive)
+                .filter(q -> q.getExamId().equals(examId))
+                .orElseThrow(() -> new ResourceNotFoundException("Question", questionId));
+        List<QuestionOption> options = shuffleOptions ? QuestionOrdering.options(question, seed) : question.getOptions();
+        return QuestionForCandidate.of(question, index, total, options);
+    }
+
+    @Override
+    @Transactional(readOnly = true)
+    public List<UUID> shuffleIds(List<UUID> authoredOrderIds, Long seed) {
+        List<UUID> copy = new ArrayList<>(authoredOrderIds);
+        if (seed != null) {
+            Collections.shuffle(copy, new Random(seed));
+        }
+        return copy;
+    }
+
+    @Override
+    @Transactional(readOnly = true)
     public List<UUID> getAllActiveIds(UUID examId) {
-        return questionRepository.findActiveByExamId(examId).stream().map(Question::getId).toList();
+        return questionRepository.findActiveByExamId(examId).stream()
+                .sorted(Comparator.comparing(q -> q.getDisplayOrder() == null ? Integer.MAX_VALUE
+                        : q.getDisplayOrder()))
+                .map(Question::getId)
+                .toList();
     }
 
     @Override

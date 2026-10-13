@@ -147,7 +147,7 @@ class SessionControllerTest {
     void statusIsDelegated() throws Exception {
         when(status.status(eq(session), eq(principal)))
                 .thenReturn(new com.chalknboard.session.application.SessionStatusResponse(
-                        session, "IN_PROGRESS", 600_000, 0, question()));
+                        session, "IN_PROGRESS", 600_000, 0, question(), java.util.List.of(), java.util.List.of()));
 
         mvc.perform(get("/api/v1/sessions/" + session + "/status"))
                 .andExpect(status().isOk())

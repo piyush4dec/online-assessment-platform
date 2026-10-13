@@ -9,7 +9,21 @@ public interface QuestionQueryUseCase {
     /** The question at {@code index} in the candidate's order. Seed null means authored order. */
     QuestionForCandidate getForCandidate(UUID examId, int index, Long seed, boolean shuffleOptions);
 
-    /** Active question ids in authored order. */
+    /**
+     * The question with the given id, presented as if it were at {@code index} of {@code total}. Used
+     * by the runner when the ordered id list comes from the Redis question cache instead of re-reading
+     * every question (OPT-001).
+     */
+    QuestionForCandidate getById(UUID examId, UUID questionId, int index, int total, Long seed,
+            boolean shuffleOptions);
+
+    /**
+     * Reorders an authored-order id list into the candidate's presentation order for {@code seed}.
+     * Mirrors {@code QuestionOrdering.order} so the cached id list yields the same order as a full read.
+     */
+    List<UUID> shuffleIds(List<UUID> authoredOrderIds, Long seed);
+
+    /** Active question ids in authored (display) order. */
     List<UUID> getAllActiveIds(UUID examId);
 
     int countActive(UUID examId);

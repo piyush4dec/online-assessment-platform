@@ -18,7 +18,20 @@ class QuestionAclAdapter implements QuestionPort {
 
     @Override
     public SessionQuestion getForCandidate(UUID examId, int idx, Long seed, boolean shuffle) {
-        QuestionForCandidate question = questions.getForCandidate(examId, idx, seed, shuffle);
+        return toSessionQuestion(questions.getForCandidate(examId, idx, seed, shuffle));
+    }
+
+    @Override
+    public SessionQuestion getById(UUID examId, UUID questionId, int idx, int total, Long seed, boolean shuffle) {
+        return toSessionQuestion(questions.getById(examId, questionId, idx, total, seed, shuffle));
+    }
+
+    @Override
+    public List<UUID> shuffleIds(List<UUID> ids, Long seed) {
+        return questions.shuffleIds(ids, seed);
+    }
+
+    private static SessionQuestion toSessionQuestion(QuestionForCandidate question) {
         return new SessionQuestion(
                 question.id(),
                 question.index(),

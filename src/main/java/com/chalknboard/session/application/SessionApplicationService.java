@@ -3,6 +3,7 @@ package com.chalknboard.session.application;
 import com.chalknboard.auth.domain.JwtPort;
 import com.chalknboard.session.domain.AnswerRecord;
 import com.chalknboard.session.domain.AnswerRepository;
+import com.chalknboard.session.domain.CandidateAnswer;
 import com.chalknboard.session.domain.CandidatePort;
 import com.chalknboard.session.domain.ExamRunState;
 import com.chalknboard.session.domain.ExamSession;
@@ -51,14 +52,20 @@ public class SessionApplicationService implements VerifySessionUseCase, StartExa
     private final CandidatePort candidatePort;
     private final QuestionPort questionPort;
     private final JwtPort jwtPort;
+    private static final int FEEDBACK_DEFAULT_CORRECT = -1; // not used
+    private final com.chalknboard.question.application.QuestionQueryUseCase questionQuery;
     private final JobQueue jobQueue;
     private final AppClock clock;
 
-    public SessionApplicationService(SessionRepository sessionRepository, AnswerRepository answerRepository,
-                                     RecoveryRequestRepository recoveryRequestRepository,
-                                     SessionStateStore sessionStateStore, ExamStatePort examStatePort,
-                                     CandidatePort candidatePort, QuestionPort questionPort, JwtPort jwtPort,
-                                     JobQueue jobQueue, AppClock clock) {
+    /** TTL for the per-exam question-id cache; a miss simply reloads from the database. */
+    private static final long QUESTION_IDS_TTL_SECS = 6 * 60 * 60;
+
+public SessionApplicationService(SessionRepository sessionRepository, AnswerRepository answerRepository,
+                                      RecoveryRequestRepository recoveryRequestRepository,
+                                      SessionStateStore sessionStateStore, ExamStatePort examStatePort,
+                                      CandidatePort candidatePort, QuestionPort questionPort, JwtPort jwtPort,
+                                      JobQueue jobQueue, AppClock clock,
+                                      com.chalknboard.question.application.QuestionQueryUseCase questionQuery) {
         this.sessionRepository = Objects.requireNonNull(sessionRepository);
         this.answerRepository = Objects.requireNonNull(answerRepository);
         this.recoveryRequestRepository = Objects.requireNonNull(recoveryRequestRepository);
@@ -69,6 +76,7 @@ public class SessionApplicationService implements VerifySessionUseCase, StartExa
         this.jwtPort = Objects.requireNonNull(jwtPort);
         this.jobQueue = Objects.requireNonNull(jobQueue);
         this.clock = Objects.requireNonNull(clock);
+        this.questionQuery = Objects.requireNonNull(questionQuery);
     }
 
     // ── VERIFY ───────────────────────────────────────────────────
@@ -103,7 +111,7 @@ public class SessionApplicationService implements VerifySessionUseCase, StartExa
         enqueueActivity(candidate.institutionId(), examId, session.getId(), candidate.candidateId(),
                 "CANDIDATE", "EXAM_STARTED");
 
-        SessionQuestion first = questionPort.getForCandidate(examId, 0, session.getQuestionSeed(),
+        SessionQuestion first = loadQuestion(examId, 0, session.getQuestionSeed(),
                 config.randomizeOptions());
         String token = jwtPort.generateCandidateToken(candidate.candidateId(), examId, session.getId(),
                 candidate.institutionId());
@@ -130,17 +138,22 @@ public class SessionApplicationService implements VerifySessionUseCase, StartExa
         sessionRepository.save(session);
         sessionStateStore.updateIndex(candidateId, examId, session.getCurrentQuestionIdx());
         sessionStateStore.updateTimer(candidateId, examId, record.remainingMs());
+        if (command.selectedOptions() == null || command.selectedOptions().isEmpty()) {
+            sessionStateStore.addSkipped(candidateId, examId, command.questionId());
+        } else {
+            sessionStateStore.addAnswered(candidateId, examId, command.questionId());
+        }
         enqueueActivity(session.getInstitutionId(), examId, sessionId, candidateId, "CANDIDATE",
                 "ANSWER_SUBMITTED");
 
-        int total = questionPort.countActive(examId);
+        int total = questionIds(examId).size();
         if (record.nextQuestionIdx() >= total) {
             triggerAutoSubmit(session, examId, SubmitReason.CANDIDATE);
             return new SubmitAnswerResponse(null, record.remainingMs(), true);
         }
         answerRepository.saveAll(session.drainPendingAnswers());
         SessionExamConfig config = examStatePort.getConfig(examId);
-        SessionQuestion next = questionPort.getForCandidate(examId, record.nextQuestionIdx(),
+        SessionQuestion next = loadQuestion(examId, record.nextQuestionIdx(),
                 session.getQuestionSeed(), config.randomizeOptions());
         return new SubmitAnswerResponse(next, record.remainingMs(), false);
     }
@@ -171,7 +184,7 @@ public class SessionApplicationService implements VerifySessionUseCase, StartExa
 
         String token = jwtPort.generateCandidateToken(session.getCandidateId(), session.getExamId(),
                 session.getId(), session.getInstitutionId());
-        SessionQuestion current = questionPort.getForCandidate(session.getExamId(),
+        SessionQuestion current = loadQuestion(session.getExamId(),
                 session.getCurrentQuestionIdx(), session.getQuestionSeed(), config.randomizeOptions());
         return new StartSessionResponse(session.getId(), token, current, remaining,
                 config.defaultQuestionSecs());
@@ -187,10 +200,38 @@ public class SessionApplicationService implements VerifySessionUseCase, StartExa
         int index = sessionStateStore.find(session.getCandidateId(), session.getExamId())
                 .map(state -> state.currentQuestionIdx())
                 .orElseGet(session::getCurrentQuestionIdx);
-        SessionQuestion current = questionPort.getForCandidate(session.getExamId(), index,
+        SessionQuestion current = loadQuestion(session.getExamId(), index,
                 session.getQuestionSeed(), config.randomizeOptions());
+        ResolvedNavigatorState navigator = navigatorState(session);
         return new SessionStatusResponse(session.getId(), session.getStatus().name(),
-                session.getTimer().computeRemaining(clock.nowEpochMs()), index, current);
+                session.getTimer().computeRemaining(clock.nowEpochMs()), index, current,
+                sorted(navigator.answered()), sorted(navigator.skipped()));
+    }
+
+    /** Reads the navigator state from Redis, reseeding from PG when the cache has gone missing. */
+    private ResolvedNavigatorState navigatorState(ExamSession session) {
+        Set<UUID> answered = new java.util.HashSet<>(sessionStateStore.answeredIds(session.getCandidateId(), session.getExamId()));
+        Set<UUID> skipped = new java.util.HashSet<>(sessionStateStore.skippedIds(session.getCandidateId(), session.getExamId()));
+        if (session.getCurrentQuestionIdx() > 0 && answered.isEmpty() && skipped.isEmpty()) {
+            for (CandidateAnswer answer : answerRepository.findBySessionId(session.getId())) {
+                if (answer.isUnanswered() || answer.getSelectedOptions().isEmpty()) {
+                    sessionStateStore.addSkipped(session.getCandidateId(), session.getExamId(), answer.getQuestionId());
+                    skipped.add(answer.getQuestionId());
+                } else {
+                    sessionStateStore.addAnswered(session.getCandidateId(), session.getExamId(), answer.getQuestionId());
+                    answered.add(answer.getQuestionId());
+                }
+            }
+        }
+        return new ResolvedNavigatorState(java.util.Collections.unmodifiableSet(answered),
+                java.util.Collections.unmodifiableSet(skipped));
+    }
+
+    private static List<UUID> sorted(Set<UUID> ids) {
+        return ids.stream().sorted().toList();
+    }
+
+    private record ResolvedNavigatorState(Set<UUID> answered, Set<UUID> skipped) {
     }
 
     // ── APPROVE RECOVERY (admin) ─────────────────────────────────
@@ -262,16 +303,40 @@ public class SessionApplicationService implements VerifySessionUseCase, StartExa
         for (ExamSession session : sessionRepository.findActiveByExamId(examId)) {
             triggerAutoSubmit(session, examId, SubmitReason.FORCE_CLOSE);
         }
+        sessionStateStore.deleteQuestionIds(examId);
     }
 
     private void triggerAutoSubmit(ExamSession session, UUID examId, SubmitReason reason) {
-        List<UUID> allIds = questionPort.getAllActiveIds(examId);
+        List<UUID> allIds = questionIds(examId);
         Set<UUID> alreadyAnswered = new HashSet<>(answerRepository.findAnsweredQuestionIds(session.getId()));
         List<UUID> unansweredIds = allIds.stream().filter(id -> !alreadyAnswered.contains(id)).toList();
         session.autoSubmit(unansweredIds, reason, clock.nowEpochMs());
         sessionRepository.save(session);
         answerRepository.saveAll(session.drainPendingAnswers());
+        for (UUID questionId : unansweredIds) {
+            sessionStateStore.addSkipped(session.getCandidateId(), examId, questionId);
+        }
         sessionStateStore.delete(session.getCandidateId(), session.getExamId());
+    }
+
+    /** Authored-order question ids, cached in Redis as a shared list so transitions hit one LINDEX read. */
+    private List<UUID> questionIds(UUID examId) {
+        List<UUID> cached = sessionStateStore.findQuestionIds(examId);
+        if (!cached.isEmpty()) {
+            return cached;
+        }
+        List<UUID> ids = questionPort.getAllActiveIds(examId);
+        sessionStateStore.saveQuestionIds(examId, ids, QUESTION_IDS_TTL_SECS);
+        return ids;
+    }
+
+    /** Loads the question at a candidate position, resolving the id through the cached list (OPT-001). */
+    private SessionQuestion loadQuestion(UUID examId, int idx, Long seed, boolean shuffleOptions) {
+        List<UUID> ordered = questionPort.shuffleIds(questionIds(examId), seed);
+        if (idx < 0 || idx >= ordered.size()) {
+            throw new ResourceNotFoundException("Question at index", idx);
+        }
+        return questionPort.getById(examId, ordered.get(idx), idx, ordered.size(), seed, shuffleOptions);
     }
 
     private void enqueueActivity(UUID institutionId, UUID examId, UUID sessionId, UUID actorId,

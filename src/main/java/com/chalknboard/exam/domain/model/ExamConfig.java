@@ -16,7 +16,8 @@ public record ExamConfig(
         int maxRecoveryAttempts,
         int graceWindowSecs,
         int disconnectTimeoutSecs,
-        boolean sendReminder
+        boolean sendReminder,
+        boolean showAnswerFeedback
 ) {
 
     static final int MIN_UMBRELLA_SECS = 300;

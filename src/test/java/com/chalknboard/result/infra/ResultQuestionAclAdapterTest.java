@@ -39,6 +39,17 @@ class ResultQuestionAclAdapterTest {
         }
 
         @Override
+        public QuestionForCandidate getById(UUID examId, UUID questionId, int index, int total, Long seed,
+                boolean shuffleOptions) {
+            throw new UnsupportedOperationException();
+        }
+
+        @Override
+        public List<UUID> shuffleIds(List<UUID> authoredOrderIds, Long seed) {
+            throw new UnsupportedOperationException();
+        }
+
+        @Override
         public List<UUID> getAllActiveIds(UUID examId) {
             return List.of(QUESTION);
         }

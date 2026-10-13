@@ -82,6 +82,9 @@ public class ExamEntity {
     @Column(name = "send_reminder", nullable = false)
     private boolean sendReminder;
 
+    @Column(name = "show_answer_feedback", nullable = false)
+    private boolean showAnswerFeedback;
+
     @Column(name = "created_by")
     private UUID createdBy;
 
@@ -99,8 +102,8 @@ public class ExamEntity {
                int defaultQuestionSecs, BigDecimal marksPerCorrect, boolean showScoreToCandidate,
                boolean showCorrectAnswers, boolean randomizeQuestions, boolean randomizeOptions,
                boolean allowRecovery, int maxRecoveryAttempts, int graceWindowSecs,
-               int disconnectTimeoutSecs, boolean sendReminder, UUID createdBy, Instant createdAt,
-               Instant updatedAt) {
+               int disconnectTimeoutSecs, boolean sendReminder, boolean showAnswerFeedback, UUID createdBy,
+               Instant createdAt, Instant updatedAt) {
         this.id = id;
         this.institutionId = institutionId;
         this.name = name;
@@ -121,6 +124,7 @@ public class ExamEntity {
         this.graceWindowSecs = graceWindowSecs;
         this.disconnectTimeoutSecs = disconnectTimeoutSecs;
         this.sendReminder = sendReminder;
+        this.showAnswerFeedback = showAnswerFeedback;
         this.createdBy = createdBy;
         this.createdAt = createdAt;
         this.updatedAt = updatedAt;
@@ -204,6 +208,10 @@ public class ExamEntity {
 
     public boolean isSendReminder() {
         return sendReminder;
+    }
+
+    public boolean isShowAnswerFeedback() {
+        return showAnswerFeedback;
     }
 
     public UUID getCreatedBy() {

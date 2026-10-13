@@ -18,7 +18,7 @@ class ExamDomainTest {
 
     static ExamConfig validConfig() {
         return new ExamConfig(3600, 60, BigDecimal.ONE, true, false, false, false,
-                true, 3, 900, 60, true);
+                true, 3, 900, 60, true, false);
     }
 
     static ExamWindow windowStartingIn(Duration offset, Duration length) {
@@ -47,35 +47,35 @@ class ExamDomainTest {
         @Test
         void umbrellaShorterThanFiveMinutesIsRejected() {
             assertCode(() -> new ExamConfig(299, 60, BigDecimal.ONE, true, false, false, false,
-                    true, 3, 900, 60, true), "UMBRELLA_TOO_SHORT");
+                    true, 3, 900, 60, true, false), "UMBRELLA_TOO_SHORT");
         }
 
         @Test
         void recoveryAttemptsMustBeBetweenOneAndThree() {
             assertCode(() -> new ExamConfig(3600, 60, BigDecimal.ONE, true, false, false, false,
-                    true, 0, 900, 60, true), "INVALID_RECOVERY_ATTEMPTS");
+                    true, 0, 900, 60, true, false), "INVALID_RECOVERY_ATTEMPTS");
             assertCode(() -> new ExamConfig(3600, 60, BigDecimal.ONE, true, false, false, false,
-                    true, 4, 900, 60, true), "INVALID_RECOVERY_ATTEMPTS");
+                    true, 4, 900, 60, true, false), "INVALID_RECOVERY_ATTEMPTS");
         }
 
         @Test
         void graceWindowMustBeAtLeastSixtySeconds() {
             assertCode(() -> new ExamConfig(3600, 60, BigDecimal.ONE, true, false, false, false,
-                    true, 3, 59, 60, true), "GRACE_WINDOW_TOO_SHORT");
+                    true, 3, 59, 60, true, false), "GRACE_WINDOW_TOO_SHORT");
         }
 
         @Test
         void questionTimerMustBePositive() {
             assertCode(() -> new ExamConfig(3600, 0, BigDecimal.ONE, true, false, false, false,
-                    true, 3, 900, 60, true), "INVALID_QUESTION_TIMER");
+                    true, 3, 900, 60, true, false), "INVALID_QUESTION_TIMER");
         }
 
         @Test
         void marksMustBePositive() {
             assertCode(() -> new ExamConfig(3600, 60, BigDecimal.ZERO, true, false, false, false,
-                    true, 3, 900, 60, true), "INVALID_MARKS");
+                    true, 3, 900, 60, true, false), "INVALID_MARKS");
             assertCode(() -> new ExamConfig(3600, 60, null, true, false, false, false,
-                    true, 3, 900, 60, true), "INVALID_MARKS");
+                    true, 3, 900, 60, true, false), "INVALID_MARKS");
         }
     }
 

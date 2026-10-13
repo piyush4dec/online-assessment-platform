@@ -11,11 +11,15 @@ import com.chalknboard.session.domain.SessionRedisState;
 import com.chalknboard.session.domain.SessionStatus;
 import java.time.Duration;
 import java.util.HashMap;
+import java.util.List;
 import java.util.Map;
+import java.util.Set;
 import java.util.UUID;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.springframework.data.redis.core.HashOperations;
+import org.springframework.data.redis.core.ListOperations;
+import org.springframework.data.redis.core.SetOperations;
 import org.springframework.data.redis.core.StringRedisTemplate;
 
 class SessionRedisStateAdapterTest {
@@ -27,12 +31,18 @@ class SessionRedisStateAdapterTest {
 
     @SuppressWarnings("unchecked")
     private final HashOperations<String, Object, Object> hash = mock(HashOperations.class);
+    @SuppressWarnings("unchecked")
+    private final ListOperations<String, String> listOps = mock(ListOperations.class);
+    @SuppressWarnings("unchecked")
+    private final SetOperations<String, String> setOps = mock(SetOperations.class);
     private final StringRedisTemplate redis = mock(StringRedisTemplate.class);
     private final SessionRedisStateAdapter adapter = new SessionRedisStateAdapter(redis);
 
     @BeforeEach
     void setUp() {
         when(redis.opsForHash()).thenReturn(hash);
+        when(redis.opsForList()).thenReturn(listOps);
+        when(redis.opsForSet()).thenReturn(setOps);
     }
 
     @Test
@@ -108,7 +118,65 @@ class SessionRedisStateAdapterTest {
         adapter.delete(candidate, exam);
         boolean present = adapter.exists(candidate, exam);
 
-        verify(redis).delete(key);
+        verify(redis).delete(List.of(key, key + ":answered", key + ":skipped"));
         assertThat(present).isTrue();
+    }
+
+    @Test
+    void answeredAndSkippedSetsRoundTrip() {
+        UUID q1 = UUID.randomUUID();
+        UUID q2 = UUID.randomUUID();
+        when(setOps.members(key + ":answered")).thenReturn(Set.of(q1.toString()));
+        when(setOps.members(key + ":skipped")).thenReturn(Set.of(q2.toString()));
+
+        adapter.addAnswered(candidate, exam, q1);
+        adapter.addSkipped(candidate, exam, q2);
+        adapter.answeredIds(candidate, exam);
+        adapter.skippedIds(candidate, exam);
+
+        verify(setOps).add(key + ":answered", q1.toString());
+        verify(setOps).add(key + ":skipped", q2.toString());
+        assertThat(adapter.answeredIds(candidate, exam)).containsExactly(q1);
+        assertThat(adapter.skippedIds(candidate, exam)).containsExactly(q2);
+    }
+
+    @Test
+    void saveQuestionIdsReplacesTheListAndAppliesTheTtl() {
+        UUID questionKey = UUID.randomUUID();
+        String idsKey = "exam:" + questionKey + ":question-ids";
+        List<String> values = idValues();
+
+        adapter.saveQuestionIds(questionKey, values.stream().map(UUID::fromString).toList(), 600);
+
+        verify(redis).delete(idsKey);
+        verify(redis).expire(idsKey, Duration.ofSeconds(600));
+    }
+
+    @Test
+    void findQuestionIdsIsEmptyOnAMiss() {
+        when(redis.opsForList().range(any(String.class), eq(0L), eq(-1L))).thenReturn(List.of());
+
+        assertThat(adapter.findQuestionIds(UUID.randomUUID())).isEmpty();
+    }
+
+    @Test
+    void findQuestionIdsReconstructsTheIdList() {
+        String idsKey = "exam:" + exam + ":question-ids";
+        List<String> values = idValues();
+        when(redis.opsForList().range(idsKey, 0, -1)).thenReturn(values);
+
+        assertThat(adapter.findQuestionIds(exam))
+                .containsExactly(values.stream().map(UUID::fromString).toArray(UUID[]::new));
+    }
+
+    @Test
+    void deleteQuestionIdsDeletesTheSharedList() {
+        adapter.deleteQuestionIds(exam);
+
+        verify(redis).delete("exam:" + exam + ":question-ids");
+    }
+
+    private static List<String> idValues() {
+        return List.of(UUID.randomUUID().toString(), UUID.randomUUID().toString());
     }
 }

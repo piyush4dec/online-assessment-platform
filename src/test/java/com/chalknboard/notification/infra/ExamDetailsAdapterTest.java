@@ -35,7 +35,7 @@ class ExamDetailsAdapterTest {
     }
 
     private static ExamConfig config() {
-        return new ExamConfig(600, 45, BigDecimal.ONE, true, false, true, false, true, 3, 900, 60, true);
+        return new ExamConfig(600, 45, BigDecimal.ONE, true, false, true, false, true, 3, 900, 60, true, false);
     }
 
     static class FakeExams implements ExamQueryPort {

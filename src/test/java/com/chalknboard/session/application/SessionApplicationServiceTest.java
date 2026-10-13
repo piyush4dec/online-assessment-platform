@@ -35,10 +35,12 @@ import java.time.Instant;
 import java.time.ZoneOffset;
 import java.util.ArrayList;
 import java.util.HashMap;
+import java.util.HashSet;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.Optional;
+import java.util.Set;
 import java.util.UUID;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
@@ -74,7 +76,8 @@ class SessionApplicationServiceTest {
         questions.ids = List.of(q1, q2, q3);
         service = new SessionApplicationService(sessions, answers, recoveries, stateStore, examState,
                 candidates, questions, new FakeJwt(), jobs,
-                new AppClock(Clock.fixed(NOW, ZoneOffset.UTC)));
+                new AppClock(Clock.fixed(NOW, ZoneOffset.UTC)),
+                new QuestionQueryStub());
     }
 
     // ── VERIFY / START ───────────────────────────────────────────
@@ -124,6 +127,27 @@ class SessionApplicationServiceTest {
         examState.live = false;
 
         assertCode(() -> service.start(command()), "EXAM_NOT_LIVE");
+    }
+
+    @Test
+    void startCachesTheQuestionIdsAndSubsequentReadsReuseThem() {
+        service.start(command());
+
+        assertThat(stateStore.findQuestionIds(exam)).containsExactly(q1, q2, q3);
+
+        UUID sessionId = service.start(command()).sessionId();
+        service.status(sessionId, principal(sessionId));
+
+        assertThat(questions.getAllActiveIdsCalls).isEqualTo(1);
+    }
+
+    @Test
+    void autoSubmitAllClearsTheCachedQuestionIds() {
+        service.start(command());
+
+        service.autoSubmitAll(exam);
+
+        assertThat(stateStore.findQuestionIds(exam)).isEmpty();
     }
 
     // ── SUBMIT ───────────────────────────────────────────────────
@@ -351,6 +375,38 @@ class SessionApplicationServiceTest {
         assertThat(response.remainingMs()).isEqualTo(UMBRELLA_MS);
         assertThat(response.currentQuestionIdx()).isZero();
         assertThat(response.question().id()).isEqualTo(q1);
+        assertThat(response.answeredQuestionIds()).isEmpty();
+        assertThat(response.skippedQuestionIds()).isEmpty();
+    }
+
+    @Test
+    void statusDistinguishesAnsweredFromSkippedQuestions() {
+        UUID sessionId = startSession();
+
+        service.submit(sessionId, new SubmitAnswerCommand(q1, List.of("A"), 1_500), principal(sessionId));
+        service.submit(sessionId, new SubmitAnswerCommand(q2, List.of(), 1_500), principal(sessionId));
+
+        SessionStatusResponse response = service.status(sessionId, principal(sessionId));
+
+        assertThat(response.answeredQuestionIds()).containsExactly(q1);
+        assertThat(response.skippedQuestionIds()).containsExactly(q2);
+    }
+
+    @Test
+    void statusReseedsNavigatorStateFromTheDatabaseOnACacheMiss() {
+        UUID sessionId = startSession();
+        service.submit(sessionId, new SubmitAnswerCommand(q1, List.of("A"), 1_500), principal(sessionId));
+        service.submit(sessionId, new SubmitAnswerCommand(q2, List.of(), 1_500), principal(sessionId));
+        stateStore.answered.clear();
+        stateStore.skipped.clear();
+        sessions.byId.get(sessionId); // ensure aggregate is authoritative
+
+        SessionStatusResponse response = service.status(sessionId, principal(sessionId));
+
+        assertThat(response.answeredQuestionIds()).containsExactly(q1);
+        assertThat(response.skippedQuestionIds()).containsExactly(q2);
+        assertThat(stateStore.answeredIds(candidate, exam)).containsExactly(q1);
+        assertThat(stateStore.skippedIds(candidate, exam)).containsExactly(q2);
     }
 
     // ── helpers ──────────────────────────────────────────────────
@@ -464,9 +520,12 @@ class SessionApplicationServiceTest {
         }
     }
 
-    static class InMemoryStateStore implements SessionStateStore {
+static class InMemoryStateStore implements SessionStateStore {
 
         final Map<String, SessionRedisState> store = new HashMap<>();
+        final Map<UUID, List<UUID>> questionIds = new HashMap<>();
+        final Map<String, Set<UUID>> answered = new HashMap<>();
+        final Map<String, Set<UUID>> skipped = new HashMap<>();
 
         private String key(UUID candidateId, UUID examId) {
             return candidateId + ":" + examId;
@@ -505,11 +564,50 @@ class SessionApplicationServiceTest {
         @Override
         public void delete(UUID candidateId, UUID examId) {
             store.remove(key(candidateId, examId));
+            answered.remove(key(candidateId, examId));
+            skipped.remove(key(candidateId, examId));
         }
 
         @Override
         public boolean exists(UUID candidateId, UUID examId) {
             return store.containsKey(key(candidateId, examId));
+        }
+
+        @Override
+        public void addAnswered(UUID candidateId, UUID examId, UUID questionId) {
+            answered.computeIfAbsent(key(candidateId, examId), k -> new HashSet<>()).add(questionId);
+        }
+
+        @Override
+        public void addSkipped(UUID candidateId, UUID examId, UUID questionId) {
+            skipped.computeIfAbsent(key(candidateId, examId), k -> new HashSet<>()).add(questionId);
+        }
+
+        @Override
+        public Set<UUID> answeredIds(UUID candidateId, UUID examId) {
+            Set<UUID> set = answered.get(key(candidateId, examId));
+            return set == null ? Set.of() : java.util.Collections.unmodifiableSet(set);
+        }
+
+        @Override
+        public Set<UUID> skippedIds(UUID candidateId, UUID examId) {
+            Set<UUID> set = skipped.get(key(candidateId, examId));
+            return set == null ? Set.of() : java.util.Collections.unmodifiableSet(set);
+        }
+
+        @Override
+        public void saveQuestionIds(UUID examId, List<UUID> ids, long ttlSecs) {
+            questionIds.put(examId, List.copyOf(ids));
+        }
+
+        @Override
+        public List<UUID> findQuestionIds(UUID examId) {
+            return questionIds.getOrDefault(examId, List.of());
+        }
+
+        @Override
+        public void deleteQuestionIds(UUID examId) {
+            questionIds.remove(examId);
         }
 
         void clear() {
@@ -568,6 +666,7 @@ class SessionApplicationServiceTest {
     static class FakeQuestions implements QuestionPort {
 
         List<UUID> ids = List.of();
+        int getAllActiveIdsCalls = 0;
 
         @Override
         public SessionQuestion getForCandidate(UUID examId, int idx, Long seed, boolean shuffle) {
@@ -578,7 +677,19 @@ class SessionApplicationServiceTest {
         }
 
         @Override
+        public SessionQuestion getById(UUID examId, UUID questionId, int idx, int total, Long seed, boolean shuffle) {
+            return new SessionQuestion(questionId, idx, total, "Question " + idx,
+                    QuestionType.MCQ_SINGLE, 60, List.of(new SessionQuestion.Option("A", "Option A")));
+        }
+
+        @Override
+        public List<UUID> shuffleIds(List<UUID> ids, Long seed) {
+            return ids;
+        }
+
+        @Override
         public List<UUID> getAllActiveIds(UUID examId) {
+            getAllActiveIdsCalls++;
             return ids;
         }
 
@@ -624,6 +735,38 @@ class SessionApplicationServiceTest {
         public void enqueue(JobType type, Map<String, String> payload) {
             types.add(type);
             payloads.add(Map.copyOf(payload));
+        }
+    }
+
+    static class QuestionQueryStub implements com.chalknboard.question.application.QuestionQueryUseCase {
+        @Override
+        public com.chalknboard.question.application.QuestionForCandidate getForCandidate(java.util.UUID examId, int index, Long seed, boolean shuffleOptions) {
+            throw new UnsupportedOperationException();
+        }
+
+        @Override
+        public com.chalknboard.question.application.QuestionForCandidate getById(java.util.UUID examId, java.util.UUID questionId, int index, int total, Long seed, boolean shuffleOptions) {
+            throw new UnsupportedOperationException();
+        }
+
+        @Override
+        public java.util.List<java.util.UUID> shuffleIds(java.util.List<java.util.UUID> authoredOrderIds, Long seed) {
+            return authoredOrderIds;
+        }
+
+        @Override
+        public java.util.List<java.util.UUID> getAllActiveIds(java.util.UUID examId) {
+            throw new UnsupportedOperationException();
+        }
+
+        @Override
+        public java.util.List<com.chalknboard.question.application.AnswerKeyView> answerKeys(java.util.UUID examId) {
+            return java.util.List.of();
+        }
+
+        @Override
+        public int countActive(java.util.UUID examId) {
+            return 0;
         }
     }
 }
