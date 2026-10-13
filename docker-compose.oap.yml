@@ -70,6 +70,7 @@ services:
       mailpit:
         condition: service_started
     environment:
+      SPRING_PROFILES_ACTIVE: ${SPRING_PROFILES_ACTIVE:-prod}
       DB_URL: jdbc:postgresql://db:5432/chalknboard
       DB_USERNAME: chalknboard
       DB_PASSWORD: chalknboard

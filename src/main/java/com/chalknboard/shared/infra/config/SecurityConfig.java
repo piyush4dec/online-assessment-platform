@@ -5,9 +5,11 @@ import com.chalknboard.shared.domain.TokenVerifier;
 import com.chalknboard.shared.infra.HttpErrors;
 import com.chalknboard.shared.infra.JwtAuthenticationFilter;
 import com.chalknboard.shared.infra.RateLimitFilter;
+import com.chalknboard.shared.infra.RequestIdFilter;
 import com.chalknboard.shared.infra.TenantFilter;
 import java.util.List;
 import org.springframework.beans.factory.annotation.Value;
+import org.springframework.boot.web.servlet.FilterRegistrationBean;
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
 import org.springframework.data.redis.core.StringRedisTemplate;
@@ -22,9 +24,12 @@ import org.springframework.web.cors.CorsConfigurationSource;
 import org.springframework.web.cors.UrlBasedCorsConfigurationSource;
 
 /**
- * Stateless API security. Filter order: TenantFilter → JwtAuthenticationFilter → RateLimitFilter,
- * all placed before Spring's authorization step. Filters are instantiated here (not @Component)
- * so Spring Boot does not also register them as servlet filters.
+ * Stateless API security. Request flow: RequestIdFilter (servlet level, before the security
+ * chain) → TenantFilter → JwtAuthenticationFilter → RateLimitFilter, all placed before Spring's
+ * authorization step. Security-chain filters are instantiated here (not @Component) so Spring
+ * Boot does not also register them as servlet filters; RequestIdFilter instead gets one explicit
+ * {@link FilterRegistrationBean} below (it must precede TenantFilter, which has no Security
+ * order and therefore cannot be used as an addFilterBefore anchor).
  */
 @Configuration
 @EnableWebSecurity
@@ -73,6 +78,16 @@ public class SecurityConfig {
             .addFilterAfter(new RateLimitFilter(redis, new RateLimitFilter.Limits(login, submit, api)),
                     UsernamePasswordAuthenticationFilter.class);
         return http.build();
+    }
+
+    @Bean
+    FilterRegistrationBean<RequestIdFilter> requestIdFilterRegistration() {
+        var registration = new FilterRegistrationBean<>(new RequestIdFilter());
+        // One step ahead of Spring Security's chain (order -100) so the trace id exists
+        // even for requests the security chain rejects.
+        registration.setOrder(-101);
+        registration.addUrlPatterns("/*");
+        return registration;
     }
 
     @Bean

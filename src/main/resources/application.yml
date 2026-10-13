@@ -69,3 +69,11 @@ management:
     health:
       probes:
         enabled: true
+
+logging:
+  # Default (dev) profile: human-readable single line with request correlation.
+  # The prod profile (application-prod.yml) switches console output to ECS JSON.
+  pattern:
+    console: "%d{yyyy-MM-dd HH:mm:ss.SSS} %-5level [%t] %logger{36} [trace=%X{traceId:-none} tenant=%X{tenantId:-none}] - %msg%n"
+  level:
+    com.chalknboard: INFO

@@ -138,7 +138,7 @@ def main():
     print("== 10. Submit answer ==")
     submit = {"questionId": current_q["id"], "selectedOptions": ["B"], "timeTakenMs": 4200}
     status, res = call("POST", f"/api/v1/sessions/{session_id}/answers", submit, cand_token)
-    check("submit final answer completes attempt", res["submitted"] is True and res["question"] is None,
+    check("submit final answer completes attempt", res["submitted"] is True and res.get("question") is None,
           f"remaining={res['remainingMs']}ms")
 
     print("== 11. Result not yet computed before exam close ==")

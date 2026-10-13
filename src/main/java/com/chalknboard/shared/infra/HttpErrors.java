@@ -5,6 +5,7 @@ import java.io.IOException;
 import java.nio.charset.StandardCharsets;
 import java.time.Instant;
 import java.util.UUID;
+import org.slf4j.MDC;
 
 /** Writes the standard error envelope directly from servlet filters (before MVC is reached). */
 public final class HttpErrors {
@@ -20,8 +21,17 @@ public final class HttpErrors {
         String json = "{\"error\":{\"code\":\"" + escape(code)
                 + "\",\"message\":\"" + escape(message)
                 + "\",\"timestamp\":\"" + Instant.now()
-                + "\",\"traceId\":\"" + UUID.randomUUID().toString().substring(0, 8) + "\"}}";
+                + "\",\"traceId\":\"" + escape(traceId()) + "\"}}";
         response.getWriter().write(json);
+    }
+
+    /** Prefers the request trace id from MDC so logs and the error body correlate. */
+    static String traceId() {
+        String fromMdc = MDC.get(RequestIdFilter.TRACE_ID_MDC_KEY);
+        if (fromMdc != null && !fromMdc.isBlank()) {
+            return fromMdc;
+        }
+        return UUID.randomUUID().toString().substring(0, 8);
     }
 
     private static String escape(String value) {

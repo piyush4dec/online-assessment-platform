@@ -135,7 +135,6 @@ npm run dev           # http://localhost:3000
 Frontend env (`NEXT_PUBLIC_API_BASE_URL`, `NEXT_PUBLIC_TENANT_SUBDOMAIN=stxaviers`, `NEXT_PUBLIC_EXAM_BASE_URL`) is baked at `next build` time for Docker, runtime-overridable via `localStorage.cb_tenant_subdomain` in the browser.
 
 ## Verify it works
-
 ```bash
 curl -s http://localhost:8080/actuator/health   # {"status":"UP"}
 python3 docker/oap_smoke.py          # 16 passed — full candidate lifecycle
@@ -145,6 +144,12 @@ cd frontend && npm run test && npm run lint && npm run typecheck && npm run buil
 ```
 
 Note: the exam-state scheduler ticks every 30 s, so the smoke test waits ~30 s for `PUBLISHED → LIVE`.
+
+## Logging
+
+- Default profile (native `mvn spring-boot:run`): human-readable lines with `[trace=… tenant=…]`.
+- `prod` profile (`SPRING_PROFILES_ACTIVE=prod`, default in `docker-compose.oap.yml`): ECS JSON to stdout — `traceId`/`tenantId` become top-level fields for Loki/ELK.
+- Every request gets a trace id (`RequestIdFilter`; honours incoming `X-Request-Id`) that also appears as `traceId` in all `{"error": …}` bodies. Readable docker logs: `SPRING_PROFILES_ACTIVE=dev docker compose --env-file docker/.env -f docker-compose.oap.yml up`.
 
 ## Flows (happy path)
 

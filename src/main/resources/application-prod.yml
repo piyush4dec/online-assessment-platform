@@ -1,0 +1,12 @@
+# Non-dev profile: ECS JSON log lines to stdout, ready for aggregation (Loki/ELK).
+# MDC entries (traceId from RequestIdFilter, tenantId from TenantFilter) are included
+# in every JSON event. Activated with SPRING_PROFILES_ACTIVE=prod
+# (docker-compose.oap.yml sets this for the backend by default).
+logging:
+  structured:
+    format:
+      console: ecs
+    application:
+      name: online-assessment-platform
+      version: ${APP_VERSION:0.1.0-SNAPSHOT}
+      environment: ${APP_ENVIRONMENT:prod}
