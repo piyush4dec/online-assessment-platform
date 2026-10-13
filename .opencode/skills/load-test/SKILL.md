@@ -5,9 +5,14 @@ description: Use when asked to load-test, stress-test, benchmark, or measure con
 
 # Load test (candidate exam flow)
 
-Drives the real candidate exam journey — **verify → start → answer each question → auto-submit** —
+Drives the real candidate exam journey — **verify → start → answer each question** —
 against the running `oap` stack with **k6**, at a chosen number of concurrent virtual users (VUs).
 Also captures per-service resource metrics used for cloud right-sizing / cost optimisation.
+
+> **Key lesson (see `docs/load-test-report.html`):** a single macOS host cannot *originate* 20k
+> connections, so the generator must run **inside the compose network**. But at 20k the generator
+> also needs ~4 vCPU / ~4 GiB, which is enough to starve — and even crash — the target VM. Treat
+> 20k as a **distributed / managed** test; use the in-network container here for ≤ ~10k.
 
 Bundled files (all stdlib / no pip dependencies):
 
@@ -15,7 +20,7 @@ Bundled files (all stdlib / no pip dependencies):
 | --- | --- |
 | `scripts/setup_exam.py` | Create a LIVE exam + bulk-insert N candidates with invite tokens; writes a token file for k6 |
 | `scripts/exam.js` | k6 scenario: each VU runs one full exam |
-| `scripts/docker-compose.loadtest.yml` | Compose override raising the API rate limits so VUs aren't 429'd |
+| `scripts/docker-compose.loadtest.yml` | Compose override: raises API rate limits **and** tunes backend heap/GC/pool, Tomcat conns, Postgres for concurrency |
 | `scripts/sample_resources.sh` | Samples `docker stats` to a log for the duration of a run |
 | `scripts/run.sh` | One-shot orchestrator (override + setup + smoke + full + stats + restore) |
 
@@ -25,9 +30,10 @@ Full results and analysis: `docs/load-test-report.html` (served by `oap-docs` at
 ## Prerequisites
 
 - `oap` stack up; backend healthy on `http://localhost:8080` (`curl -s http://localhost:8080/actuator/health` → 200).
-- `k6` installed (`brew install k6`) — v2.x.
+- Docker + the `grafana/k6` image (`docker pull grafana/k6:latest`) — the generator runs as a container.
 - Seeded admin: tenant `stxaviers`, `admin@stxaviers.edu` / `changeme123` (`DEV_SEED_*`).
 - Postgres reachable via `docker exec oap-db psql -U chalknboard -d chalknboard` (no host port).
+- **Colima does not export `/tmp`** — mount a directory under `$HOME` (e.g. `~/oap-loadtest`).
 
 Start the stack if needed:
 
@@ -43,57 +49,79 @@ docker compose --env-file docker/.env -f docker-compose.oap.yml ps   # wait unti
 | 1 | `POST /api/v1/sessions/verify` `{inviteToken,email,examId}` | none |
 | 2 | `POST /api/v1/sessions/start` `{inviteToken,email,examId}` → `{sessionId,token,question,...}` | none |
 | 3 | `POST /api/v1/sessions/{sessionId}/answers` `{questionId,selectedOptions,timeTakenMs}` (one per question) | `Bearer <token>` |
-| — | each answer returns the **next** question; the last returns `submitted:true, question:null` | |
 
 Every request carries `X-Tenant-Subdomain: stxaviers`.
 
+## Resource tuning for concurrency (what the override does)
+
+The default stack cannot survive a 20k burst: the backend heap is ~256 MiB
+(`MaxRAMPercentage=40` of `mem_limit 640m`), GC is `SerialGC`, the Hikari pool is 5, and Tomcat's
+connection limits are below 20k. `scripts/docker-compose.loadtest.yml` changes:
+
+| Setting | Default | Load-test |
+| --- | --- | --- |
+| backend `mem_limit` | 640m | **6g** |
+| `JAVA_OPTS` | `MaxRAMPercentage=40 ... UseSerialGC ... TieredStopAtLevel=1` | `MaxRAMPercentage=70 ... UseG1GC` (`ActiveProcessorCount` = vCPU) |
+| Hikari pool / conn timeout | 5 / 30s | **100** / 120s |
+| Tomcat `max-connections` / `accept-count` | 8192 / 100 | **25000 / 2000** |
+| Postgres | `max_connections=100` | **400**, `shared_buffers=512MB`, `effective_cache_size=3GB` |
+| rate limits | 10/60/300 per min | **1e9** per min |
+
+Expected JVM heap with `mem_limit 6g` + `MaxRAMPercentage=70` ≈ **4.5 GiB** (verify with
+`docker exec oap-backend sh -c 'java $JAVA_OPTS -XX:+PrintFlagsFinal -version 2>/dev/null | grep MaxHeapSize'`).
+Also give the VM enough: **≥ 8 vCPU / ≥ 16 GiB** (`colima start --cpu 8 --memory 16`).
+
 ## Runbook
 
-### 0. Raise the API rate limits (else everything 429s from one IP)
-
-The limiter is `RateLimitFilter` (Redis fixed-window, keys `rate:api:<ip>`), configured at
-`chalknboard.rate-limit.*`. Override it with a compose override and recreate **only** the backend:
+### 0. Apply the override (rate limits + concurrency tuning)
 
 ```bash
 docker compose --env-file docker/.env \
   -f docker-compose.oap.yml \
   -f .opencode/skills/load-test/scripts/docker-compose.loadtest.yml \
-  up -d backend
+  up -d db backend
 ```
 
-The override sets `SPRING_APPLICATION_JSON` to `1e9/min` for login/submit/api. **Always revert**
-(section 5) when finished.
+**Always revert** (section 5) when finished.
 
 ### 1. Seed the exam + candidates
 
 ```bash
-python3 .opencode/skills/load-test/scripts/setup_exam.py --candidates 20000
-# → prints EXAM_ID=... and writes loadtest-candidates.json (list of {token,email})
+python3 .opencode/skills/load-test/scripts/setup_exam.py --candidates 20000 --out ~/oap-loadtest/candidates.json
+# → prints EXAM_ID=... and writes {"token","email"} records
 # → waits until the exam is LIVE (window opens ~30s out; scheduler activates within ~60s)
 ```
 
 Candidate insertion is a single `INSERT ... SELECT FROM generate_series(1,N)` with
 `invite_token = gen_random_uuid()::text` (exactly the app's UUID format), so 20k rows take seconds.
 `--out FILE` overrides the token file path; `--base-url/--tenant/--admin-email/--admin-password`
-override addressing.
+override addressing. Put `--out` under `$HOME` so the k6 container can read it.
 
-### 2. Smoke test first (validates the flow + candidate data)
+### 2. Smoke test (validates flow + data + in-network path)
 
 ```bash
-EXAM_ID=<id> CANDIDATES_FILE=loadtest-candidates.json VUS=100 MAXDURATION=3m \
-  k6 run .opencode/skills/load-test/scripts/exam.js
-# expect: checks 700/700, http_req_failed 0.00%, avg ~200ms
+IMAGE=grafana/k6:latest
+docker run --rm --network oap-net -v ~/oap-loadtest:/scripts \
+  -e BASE=http://backend:8080 -e EXAM_ID=<id> -e CANDIDATES_FILE=/scripts/candidates.json \
+  -e VUS=100 -e MAXDURATION=3m --ulimit nofile=1048576:1048576 \
+  "$IMAGE" run /scripts/exam.js
+# expect: checks 700/700, http_req_failed 0.00%, avg ~130ms
 ```
+
+Copy `scripts/exam.js` into `~/oap-loadtest/` first (the mount must contain both the script and
+`candidates.json`).
 
 ### 3. Full run + resource sampling
 
 ```bash
-# optional: sample container mem/cpu every 5s during the run
-.opencode/skills/load-test/scripts/sample_resources.sh /tmp/loadtest-stats.log &
+# sample container CPU/RSS in the background
+.opencode/skills/load-test/scripts/sample_resources.sh /tmp/loadtest-stats.log 900 5 &
 
-EXAM_ID=<id> CANDIDATES_FILE=loadtest-candidates.json VUS=20000 MAXDURATION=15m \
-  k6 run --summary-export=/tmp/loadtest-summary.json \
-  .opencode/skills/load-test/scripts/exam.js
+# cap the generator (--cpus/--memory) so it doesn't take the whole VM
+docker run --rm --network oap-net -v ~/oap-loadtest:/scripts --cpus 4 --memory 8g \
+  -e BASE=http://backend:8080 -e EXAM_ID=<id> -e CANDIDATES_FILE=/scripts/candidates.json \
+  -e VUS=20000 -e MAXDURATION=15m --ulimit nofile=1048576:1048576 \
+  grafana/k6 run --summary-export=/scripts/summary.json /scripts/exam.js
 ```
 
 Environment variables understood by `exam.js`: `BASE` (default `http://localhost:8080`),
@@ -103,15 +131,16 @@ Scenario executor is `per-vu-iterations` (N VUs × 1 iteration) — each VU take
 ### 4. Read the results
 
 - `checks_succeeded` / `http_req_failed` — correctness under load.
-- `http_req_duration` p(95)/p(99) — latency.
+- `http_req_duration` p(95)/p(99) — latency (**60s client timeout** is the default; timeouts show as failures).
 - `iterations` vs dropped — completed exams.
 - `docker stats` log — per-service RSS/CPU (see cost section).
+- Backend log for the real story: `docker logs oap-backend 2>&1 | grep -iE 'OutOfMemory|error'`.
 
 ### 5. Cleanup / restore (important)
 
 ```bash
-# revert the rate-limit override (back to application.yml defaults)
-docker compose --env-file docker/.env -f docker-compose.oap.yml up -d backend
+# revert the load-test override (back to application.yml + 640m defaults)
+docker compose --env-file docker/.env -f docker-compose.oap.yml up -d db backend
 
 # flush limiter keys
 docker exec oap-redis redis-cli --scan --pattern 'rate:*' | xargs -r docker exec -i oap-redis redis-cli DEL
@@ -119,31 +148,34 @@ docker exec oap-redis redis-cli --scan --pattern 'rate:*' | xargs -r docker exec
 # optionally close/delete the test exam (as admin, via the API) or leave it LIVE for a demo
 ```
 
+## What actually breaks at 20k (measured)
+
+| Symptom | Cause | Fix |
+| --- | --- | --- |
+| Every request hits the **60s timeout**; `start ok 0%` | backend **`OutOfMemoryError: Java heap space`** — 20k in-flight requests need more than 1.4 GiB (NIO socket buffers ≈ 16 KB/conn ≈ 320 MiB alone) | heap ≥ 4 GiB (`mem_limit 6g`, `MaxRAMPercentage=70`) |
+| Backend pegged at ~100% of **one** core | `UseSerialGC` + `TieredStopAtLevel=1` under heap pressure | `UseG1GC` |
+| Low throughput even without OOM | Hikari pool 5 caps concurrent DB writes; generator steals ~4–5 cores | pool 100 + Postgres 400; run generator off-box |
+| Docker VM restarts mid-run | generator (~4 GiB) + stack co-located on one VM | distribute the generator, or ≥ 8 vCPU / 16 GiB for the target alone |
+
 ## Resource metrics & cloud cost optimisation
 
-Measured on this stack (Apple-silicon dev box, Colima 4 vCPU / 5.77 GiB). Use these to right-size:
+Idle / steady state (dev box): backend 271 MiB fresh (up to ~397 MiB warm), frontend 146 MiB,
+Postgres 64 MiB, Redis ~5 MiB, mailpit ~10 MiB, docs ~5 MiB ⇒ **≈ 0.62 GiB, < 3% CPU**.
 
 | Service | Idle RSS | Suggested cloud shape | Keep-alive? |
 | --- | --- | --- | --- |
-| backend (Spring Boot 4 / JVM 25) | 271 MiB fresh, up to 397 MiB warm; `mem_limit 640m` | 512–640 MiB, 0.5–1 vCPU; **Graviton** for ~20% cheaper | scale-to-zero off-window |
+| backend (Spring Boot 4 / JVM 25) | 271 MiB fresh, ~397 MiB warm | 512–640 MiB, 0.5–1 vCPU at idle; **≥ 6 GiB for a 20k burst** | scale-to-zero off-window |
 | frontend (Next.js standalone) | 146 MiB | 256 MiB, 0.25 vCPU | yes |
 | Postgres 16 | 64 MiB idle | managed `db.t4g.micro` + gp3 | yes (stateful) |
-| Redis 7 | 5 MiB | `cache.t4g.micro` | yes (session hot-state) |
+| Redis 7 | ~5 MiB | `cache.t4g.micro` | yes (session hot-state) |
 | mailpit | ~10 MiB | **drop in prod** (use SES/SMTP) | no |
 | docs (nginx) | ~5 MiB | **S3 + CloudFront** instead of a container | no |
 
-- **Whole stack steady-state ≈ 0.62 GiB RAM, < 3% idle CPU** → fits a 2 GB instance for demo, but
-  put Postgres/Redis on managed services before any real traffic (the app is **stateless** — session
-  state lives in Redis — so the backend scales horizontally behind an ALB).
-- Sizing levers already in the stack: `mem_limit: 640m`, `-XX:MaxRAMPercentage=40` (heap ≈ 256 MiB),
-  `-XX:+UseSerialGC`, `-XX:ActiveProcessorCount=2`, `SPRING_DATASOURCE_HIKARI_MAXIMUM_POOL_SIZE=5`.
-- **Throughput caveats that drive cost, not just latency:**
-  - **Hikari pool = 5.** Every start/answer is a DB write, so ~5 concurrent DB ops cap throughput;
-    raise it (and Postgres `max_connections`) before buying bigger instances.
-  - **Rate limiter hot key.** A single Redis key per IP (`rate:api:<ip>`) is INCR'd on *every* request;
-    it serialises and throttles single-origin floods. Shard the key or use a different limiter at scale.
-  - Scale **horizontally** (more small tasks) rather than vertically; virtual threads make each task
-    cheap on CPU.
+- The app is **stateless** (session state in Redis) — the backend scales horizontally behind an ALB.
+  Prefer many small tasks over one huge VM.
+- Use Graviton (arm64) for ~20% cheaper compute at equal performance.
+- Throughput caveats that drive cost: **Hikari pool** gates DB writes, and the rate limiter INCRs a
+  **single Redis key per IP** (`rate:api:<ip>`) on every request — shard it or use another limiter at scale.
 
 ## Known limitations (read before promising 20k on a laptop)
 
@@ -154,22 +186,23 @@ A single macOS host **cannot** originate 20,000 concurrent connections:
 - Colima's `docker-proxy` loopback hop collapses under a 20k connect storm and can **crash the Docker
   daemon** (observed — recover with `colima restart`).
 
-To actually test ≥ 20k, do **one** of:
+**In-network generation removes the port ceiling**, but co-locating generator + target at 20k still
+destabilises the VM (observed even at 8 vCPU / 16 GiB). To actually measure 20k, do **one** of:
 
-1. **Run k6 inside the compose network** (recommended, cheapest): attach a `grafana/k6` container to
-   `oap-net` and target `http://backend:8080` — bypasses host loopback and the 16k port ceiling.
-2. **Distribute** generators (several hosts/containers, each ≤ ~10k VUs).
-3. **Managed** load testing (Grafana Cloud k6, k6 Operator on Kubernetes).
-
-If you must stay local, widen the host: `sudo sysctl -w kern.ipc.somaxconn=1024 net.inet.ip.portrange.first=10240`
-— this only buys ~5–15k and still shares CPU with the target.
+1. **Distribute** generators (several hosts/containers, each ≤ ~10k VUs).
+2. **Managed** load testing (Grafana Cloud k6, k6 Operator on Kubernetes).
+3. Use the in-network container here for **≤ ~10k** VUs only.
 
 ## Troubleshooting
 
-- **100% `connection refused` at ~16k+ VUs** → ephemeral-port / somaxconn limit (see above), not the app.
-- **Docker socket dead / `Cannot connect to the Docker daemon`** → the VM crashed: `colima restart`, then re-`up -d`.
+- **Backend `OutOfMemoryError: Java heap space`** → heap too small for the VU count; raise
+  `mem_limit`/`MaxRAMPercentage` and switch to G1 (see override).
 - **All requests `429 RATE_LIMIT_EXCEEDED`** → override not applied; confirm
   `docker exec oap-backend sh -c 'echo $SPRING_APPLICATION_JSON'` shows the raised limits.
+- **k6 "moduleSpecifier couldn't be found"** → the mount is empty because `/tmp` isn't exported by
+  Colima; mount a directory under `$HOME`.
+- **100% `connection refused` at ~16k+ VUs (host generator)** → ephemeral-port / somaxconn limit; use
+  the in-network container instead.
+- **Docker socket dead / VM restarts mid-run** → `colima restart`, reduce VUs, or move the generator off-box.
 - **`EMAIL_MISMATCH`** → the token file's emails must match `exam_candidates.email` exactly.
 - **Exam never LIVE** → scheduler runs every 30s; ensure the window has opened and poll again.
-- **k6 can't find the file** → pass an absolute `CANDIDATES_FILE` path.

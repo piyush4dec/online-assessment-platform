@@ -1,5 +1,32 @@
 services:
+  db:
+    command:
+      - postgres
+      - -c
+      - max_connections=400
+      - -c
+      - shared_buffers=512MB
+      - -c
+      - effective_cache_size=3GB
+      - -c
+      - work_mem=8MB
+      - -c
+      - max_wal_size=2GB
+    mem_limit: 2g
+
   backend:
+    mem_limit: 6g
     environment:
-      # Load-test only: raise throttles so many VUs from one IP aren't 429'd.
+      # Heap must hold ~20k in-flight requests: Tomcat NIO socket buffers alone
+      # (~16KB/conn) cost ~320MB, plus 20k virtual threads and request state.
+      # G1 (not SerialGC) because a 20k-request burst would otherwise GC-thrash one core.
+      JAVA_OPTS: "-XX:MaxRAMPercentage=70 -XX:InitialRAMPercentage=25 -XX:MaxMetaspaceSize=384m -XX:ReservedCodeCacheSize=128m -XX:+UseG1GC -XX:MaxGCPauseMillis=200 -XX:ActiveProcessorCount=8 -Xss512k"
+      # Load-test only: raise throttles so 20k VUs from one IP aren't 429'd.
       SPRING_APPLICATION_JSON: '{"chalknboard":{"rate-limit":{"login-per-minute":1000000000,"submit-per-minute":1000000000,"api-per-minute":1000000000}}}'
+      # Enough in-flight DB ops that 20k requests drain well inside the client timeout.
+      SPRING_DATASOURCE_HIKARI_MAXIMUM_POOL_SIZE: "100"
+      SPRING_DATASOURCE_HIKARI_CONNECTION_TIMEOUT: "120000"
+      SPRING_DATASOURCE_HIKARI_MINIMUM_IDLE: "20"
+      # Accept 20k+ simultaneous sockets (each VU holds one keep-alive connection).
+      SERVER_TOMCAT_MAX_CONNECTIONS: "25000"
+      SERVER_TOMCAT_ACCEPT_COUNT: "2000"

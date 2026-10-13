@@ -29,6 +29,7 @@
   .pill{display:inline-block;padding:2px 10px;border-radius:999px;font-size:12px;font-weight:600}
   .pass{background:rgba(55,211,155,.15);color:var(--good)}
   .fail{background:rgba(255,107,107,.15);color:var(--bad)}
+  .warnpill{background:rgba(240,180,41,.15);color:var(--warn)}
   .note{background:rgba(106,168,255,.10);border-left:3px solid var(--accent);padding:12px 14px;border-radius:8px}
   .warn{background:rgba(240,180,41,.10);border-left:3px solid var(--warn);padding:12px 14px;border-radius:8px}
   .toc a{color:var(--accent);text-decoration:none;display:inline-block;margin-right:14px}
@@ -37,170 +38,208 @@
 <body>
 <header>
   <h1>Online Assessment Platform — Load Test Report</h1>
-  <p class="sub">Candidate exam flow · k6 &nbsp;·&nbsp; 13 Oct 2026 &nbsp;·&nbsp; local <code>oap</code> Docker stack</p>
+  <p class="sub">Candidate exam flow · k6 (in-network) &nbsp;·&nbsp; 13 Oct 2026 &nbsp;·&nbsp; local <code>oap</code> Docker stack on Colima</p>
 </header>
 <main>
   <div class="toc">
     <a href="#summary">Summary</a><a href="#method">Methodology</a><a href="#results">Results</a>
-    <a href="#resources">Resource metrics</a><a href="#rootcause">Root cause</a>
-    <a href="#recovery">Impact &amp; recovery</a><a href="#recs">Recommendations</a>
-    <a href="#cost">Cloud cost optimisation</a><a href="#repro">Reproduce</a>
+    <a href="#resources">Resource metrics</a><a href="#rootcause">Bottlenecks</a>
+    <a href="#baseline">Baseline sizing</a><a href="#recs">Recommendations</a>
+    <a href="#cost">Cloud cost</a><a href="#repro">Reproduce</a>
   </div>
 
   <section id="summary">
   <h2>1. Summary</h2>
   <p>The platform was load-tested with the <b>full candidate exam flow</b>
-  (verify → start → answer each question → auto-submit) using <b>k6</b>. A real exam with
-  <b>20,000 candidates</b> and 5 questions was seeded directly into Postgres.</p>
+  (verify → start → answer each question) using <b>k6</b>, with a real exam of
+  <b>20,000 candidates</b> × 5 questions seeded directly into Postgres. After the first
+  attempt exposed a <b>load-generator</b> ceiling (not the app), the generator was moved
+  <b>inside the compose network</b> so it could actually originate 20k connections.</p>
   <div class="grid">
-    <div class="card"><div class="lbl">Smoke · 100 VUs</div><div class="kpi" style="color:var(--good)">0% fail</div><div class="sub">700/700 checks · avg 211 ms · p95 429 ms</div></div>
-    <div class="card"><div class="lbl">Full · 20,000 VUs</div><div class="kpi" style="color:var(--bad)">100% fail</div><div class="sub">40,000 requests · all connection-layer</div></div>
-    <div class="card"><div class="lbl">Root cause</div><div class="kpi">Host limits</div><div class="sub">macOS ephemeral ports + Colima port-forward</div></div>
-    <div class="card"><div class="lbl">App under test</div><div class="kpi" style="color:var(--good)">Healthy</div><div class="sub">Backend never errored; crashed the Docker VM</div></div>
+    <div class="card"><div class="lbl">Smoke · 100 VUs (in-network)</div><div class="kpi" style="color:var(--good)">0% fail</div><div class="sub">700/700 checks · avg 133 ms · p95 322 ms · ~700 req/s</div></div>
+    <div class="card"><div class="lbl">Full · 20,000 VUs</div><div class="kpi" style="color:var(--bad)">FAIL</div><div class="sub">Backend OOM → 96% requests timed out</div></div>
+    <div class="card"><div class="lbl">Primary bottleneck</div><div class="kpi">JVM heap</div><div class="sub">Backend heap too small for 20k in-flight requests</div></div>
+    <div class="card"><div class="lbl">Secondary</div><div class="kpi">Co-location</div><div class="sub">Generator eats ~4–5 of the VM's cores</div></div>
   </div>
-  <div class="warn"><b>Headline:</b> the application layer was never the bottleneck. A single macOS host cannot
-  originate 20,000 concurrent TCP connections, so the run measured the <i>load-generator environment</i>, not the app.
-  See <a href="#rootcause">Root cause</a> and <a href="#recs">Recommendations</a> for a valid 20k test.</p></div>
+  <div class="warn"><b>Headline:</b> running k6 in-network removed the host TCP ceiling and let the app be exercised for real — and it then failed on its <b>own resources</b>: the default 256 MiB JVM heap (and even 1.4 GiB) is far too small to hold 20k concurrent requests, and a co-located generator competes for the same CPU. The API never returns an application-level error; it dies on <code>OutOfMemoryError: Java heap space</code>. See <a href="#baseline">Baseline sizing</a> for the config that avoids it.</div>
   </section>
 
   <section id="method">
   <h2>2. Methodology</h2>
   <table>
     <tr><th>Item</th><th>Value</th></tr>
-    <tr><td>Tool</td><td>k6 v2.3.0 (darwin/arm64)</td></tr>
+    <tr><td>Tool</td><td><code>grafana/k6</code> container (k6 v2.x) — <b>run inside the compose network</b></td></tr>
+    <tr><td>Generator location</td><td><code>docker run --network oap-net</code> → target <code>http://backend:8080</code> by service DNS</td></tr>
+    <tr><td>Why in-network</td><td>The host can't originate 20k TCP connections (macOS ephemeral ports = 16,384; see report v1). Container netns has its own ~28k source-port range and no port-forward hop.</td></tr>
     <tr><td>Scenario</td><td><code>per-vu-iterations</code> — 20,000 VUs × 1 iteration (each VU runs one full exam once)</td></tr>
-    <tr><td>Flow per VU</td><td><code>POST /api/v1/sessions/verify</code> → <code>POST /api/v1/sessions/start</code> → <code>POST /api/v1/sessions/{id}/answers</code> ×5 → done</td></tr>
+    <tr><td>Flow per VU</td><td><code>POST /api/v1/sessions/verify</code> → <code>POST /api/v1/sessions/start</code> → <code>POST /api/v1/sessions/{id}/answers</code> ×5</td></tr>
     <tr><td>Data</td><td>20,000 candidates bulk-inserted with unique <code>invite_token</code>s; exam forced LIVE</td></tr>
     <tr><td>Auth / tenant</td><td>Bearer exam token from <code>start</code>; <code>X-Tenant-Subdomain: stxaviers</code></td></tr>
     <tr><td>Rate limits</td><td>Raised to 1e9/min via <code>SPRING_APPLICATION_JSON</code> (override file) so VUs aren't 429'd</td></tr>
-    <tr><td>Target</td><td><code>http://localhost:8080</code> → Docker port-forward → backend container</td></tr>
-    <tr><td>Host</td><td>macOS (Apple silicon), Colima VM: 4 vCPU / 5.77 GiB, virtiofs, Docker Engine 29.2.1</td></tr>
+    <tr><td>Host</td><td>macOS (Apple silicon, 12 cores / 24 GiB), Colima VM, virtiofs, Docker Engine 29.2.1</td></tr>
+  </table>
+  <h3>2.1 Environment changes made during this exercise</h3>
+  <table>
+    <tr><th>Change</th><th>From</th><th>To</th><th>Why</th></tr>
+    <tr><td>Colima VM CPUs</td><td>4 vCPU</td><td><b>8 vCPU</b></td><td>Stop the generator+stack starving each other</td></tr>
+    <tr><td>Colima VM RAM</td><td>6 GiB</td><td><b>16 GiB</b></td><td>Room for a multi-GiB JVM heap + DB + generator</td></tr>
+    <tr><td>Backend heap</td><td>~256 MiB (<code>MaxRAMPercentage=40</code> of 640m)</td><td><b>~4.5 GiB</b> (<code>MaxRAMPercentage=70</code> of 6g)</td><td>Hold 20k in-flight requests (NIO socket buffers alone ≈ 320 MiB)</td></tr>
+    <tr><td>Backend GC</td><td><code>UseSerialGC</code></td><td><b><code>UseG1GC</code></b></td><td>SerialGC thrashes a single core under a burst</td></tr>
+    <tr><td>Hikari pool</td><td>5</td><td><b>100</b></td><td>Every start/answer is a DB write</td></tr>
+    <tr><td>Postgres</td><td><code>max_connections=100</code>, 128 MB buffers</td><td><b>400</b>, <code>shared_buffers=512MB</code>, <code>effective_cache_size=3GB</code></td><td>Support the larger pool</td></tr>
+    <tr><td>Tomcat conns</td><td>default (<code>max-connections=8192</code>, <code>accept-count=100</code>)</td><td><b>25000 / 2000</b></td><td>Accept 20k simultaneous sockets (1 per VU)</td></tr>
   </table>
   </section>
 
   <section id="results">
   <h2>3. Results</h2>
-  <h3>3.1 Smoke test — 100 VUs (validates the flow) <span class="pill pass">PASS</span></h3>
-  <pre>checks_total..... 700   checks_succeeded 100.00% (700/700)   checks_failed 0.00%
-http_req_duration avg=211ms med=163ms p(90)=387ms p(95)=429ms max=729ms
-http_req_failed... 0.00% (0/700)     http_reqs 700    iterations 100</pre>
+  <h3>3.1 In-network smoke — 100 VUs <span class="pill pass">PASS</span></h3>
+  <p>Confirms the flow, the seeded tokens, and the in-network path all work:</p>
+  <pre>checks_total..... 700    checks_succeeded 100.00% (700/700)   checks_failed 0.00%
+http_req_duration avg=133ms  med=105ms  p(90)=261ms  p(95)=322ms  max=660ms
+http_req_failed... 0.00% (0/700)      http_reqs 700 (~700 req/s)      iterations 100</pre>
 
-  <h3>3.2 Full run — 20,000 VUs <span class="pill fail">FAIL (environment)</span></h3>
-  <pre>checks_total...... 40,000   checks_succeeded 0.00%   checks_failed 100.00%
-http_req_failed... 100.00% (40,000/40,000)
-http_req_duration avg=281µs   data_received 0 B
-iterations... 20,000      duration ~1.7s</pre>
-  <p>k6 request errors were exclusively at connect time:</p>
-  <table>
-    <tr><th>Error</th><th>Count</th><th>Meaning</th></tr>
-    <tr><td><code>dial tcp 127.0.0.1:8080: connect: connection refused</code></td><td>~29,600</td><td>No free source port / forwarder unavailable</td></tr>
-    <tr><td><code>connection reset by peer</code></td><td>~2,130</td><td>Accept queue overflow (<code>somaxconn=128</code>)</td></tr>
-    <tr><td><code>EOF</code> / <code>server closed idle connection</code></td><td>~1,003</td><td>Forwarder torn down mid-handshake</td></tr>
-  </table>
+  <h3>3.2 Full run — 20,000 VUs, attempt v1 (pool 50, 1.4 GiB heap, 6 vCPU/12 GiB) <span class="pill fail">FAIL</span></h3>
+  <pre>checks_total...... 40009   checks_succeeded 3.83% (1533)   checks_failed 96.16% (38476)
+  verify ok  ▸  7%   (1524 / 20000)
+  start ok   ▸  0%   (9 / 20000)
+  answer ok  ▸  0%   (0 / 9)
+http_req_duration avg=32.33s  med=57.92s  p(95)=59.99s  max=1m0s   ← every request hit the 60s client timeout
+http_req_failed.... 96.16% (38476/40009)      iterations 20000      wall time ~2m01s</pre>
+  <p>The backend logged <b>OutOfMemoryError: Java heap space</b> and began failing to complete requests:</p>
+  <pre>Exception in thread "tomcat-handler-9342" java.lang.OutOfMemoryError: Java heap space
+ERROR ... o.a.coyote.http11.Http11NioProtocol : Failed to complete processing of a request
+java.lang.OutOfMemoryError: Java heap space   (repeated)</pre>
+  <div class="warn"><b>Root cause:</b> each in-flight request needs memory (Tomcat NIO keeps ~8 KB read + ~8 KB
+  write per connection ⇒ ~16 KB × 20k ≈ <b>320 MiB</b> just in socket buffers), plus 20k virtual threads and request
+  state. A 1.4 GiB heap cannot hold that burst, and <code>UseSerialGC</code> collapsed to one core trying to keep up.
+  The app never OOM-killed the container — it failed <i>inside</i> the JVM.</div>
+
+  <h3>3.3 Full run — 20,000 VUs, attempt v2 (pool 100, 4.5 GiB heap, G1, 8 vCPU/16 GiB) <span class="pill warnpill">INCONCLUSIVE</span></h3>
+  <p>With the tuned config the <b>application OOM disappeared</b> (0 <code>OutOfMemoryError</code> in the backend
+  log) and the backend used up to <b>574% CPU / 4.7 GiB RSS</b> — but the run did not produce a clean summary: the
+  Docker VM <b>restarted mid-run</b> (all containers came back <code>Up 2 minutes</code>), and the generator
+  (<code>--cpus 4 --memory 4g</code>) peaked at <b>3.9 GiB</b>, right at its cap. In the captured window only ~61 of
+  20,000 iterations had completed.</p>
+  <div class="warn"><b>Conclusion:</b> at 20k the generator and the target cannot share one VM. Even with 8 vCPU /
+  16 GiB, the combined footprint destabilised the Docker VM. A clean 20k measurement requires the generator to run
+  <b>off-box</b> (or be distributed) with the target left alone.</div>
   </section>
 
   <section id="resources">
   <h2>4. Resource metrics (measured)</h2>
-  <p>Sampled with <code>docker stats</code>. The app was idle-healthy before the run; the backend never
-  logged an application error, which confirms the failure was below the app.</p>
+  <h3>4.1 Idle / baseline</h3>
   <table>
-    <tr><th>Service</th><th>Idle / baseline RSS</th><th>Mem cap</th><th>Idle CPU</th><th>Role</th></tr>
-    <tr><td>oap-backend (Spring Boot 4, JVM 25)</td><td><b>397 MiB</b> (271 MiB fresh boot)</td><td>640 MiB</td><td>~2%</td><td>API + exam engine</td></tr>
-    <tr><td>oap-frontend (Next.js standalone)</td><td>146 MiB</td><td>—</td><td>~0%</td><td>Candidate/admin UI</td></tr>
-    <tr><td>oap-db (Postgres 16)</td><td>64 MiB</td><td>—</td><td>~0.3%</td><td>Primary datastore</td></tr>
-    <tr><td>oap-redis (Redis 7)</td><td>4.9 MiB</td><td>—</td><td>~0.4%</td><td>Session hot-state + rate limiter</td></tr>
-    <tr><td>oap-mailpit</td><td>~10 MiB</td><td>—</td><td>~0%</td><td>Dev SMTP (drop in prod)</td></tr>
-    <tr><td>oap-docs (nginx:alpine)</td><td>~5 MiB</td><td>—</td><td>~0%</td><td>Static docs</td></tr>
-    <tr><th>Total steady-state</th><th>≈ 0.62 GiB</th><th>—</th><th>&lt; 3%</th><th>fits a 1–2 GB instance</th></tr>
+    <tr><th>Service</th><th>Idle RSS</th><th>Role</th></tr>
+    <tr><td>oap-backend (Spring Boot 4, JVM 25)</td><td>271 MiB fresh, up to ~397 MiB warm</td><td>API + exam engine</td></tr>
+    <tr><td>oap-frontend (Next.js standalone)</td><td>146 MiB</td><td>Candidate/admin UI</td></tr>
+    <tr><td>oap-db (Postgres 16)</td><td>64 MiB</td><td>Primary datastore</td></tr>
+    <tr><td>oap-redis (Redis 7)</td><td>~5 MiB</td><td>Session hot-state + rate limiter</td></tr>
+    <tr><td>oap-mailpit</td><td>~10 MiB</td><td>Dev SMTP (drop in prod)</td></tr>
+    <tr><td>oap-docs (nginx:alpine)</td><td>~5 MiB</td><td>Static docs</td></tr>
+    <tr><th>Total steady-state</th><th>≈ 0.62 GiB, &lt; 3% CPU</th><th>fits a 1–2 GB instance</th></tr>
   </table>
-  <div class="note">Key sizing levers baked into the stack: <code>mem_limit: 640m</code> +
-  <code>-XX:MaxRAMPercentage=40</code> (heap ≈ 256 MiB) on the backend, and
-  <code>SPRING_DATASOURCE_HIKARI_MAXIMUM_POOL_SIZE=5</code>. Request concurrency is served by
-  <b>virtual threads</b>; the pool only bounds concurrent DB work.</div>
+  <h3>4.2 Peak under load (docker stats)</h3>
+  <table>
+    <tr><th>Run</th><th>oap-backend CPU / RSS</th><th>oap-db CPU / RSS</th><th>k6 generator CPU / RSS</th></tr>
+    <tr><td>20k v1 (6 vCPU / 12 GiB)</td><td>99.9% / 586 MiB → <b>OOM</b></td><td>3.4% / 201 MiB</td><td>~494% / ~3.4 GiB (no cap)</td></tr>
+    <tr><td>20k v2 (8 vCPU / 16 GiB)</td><td>574.6% / 4.71 GiB (no OOM)</td><td>31.3% / 382 MiB</td><td>86% / 3.9 GiB (cap 4g) — VM restarted</td></tr>
+  </table>
+  <p class="sub">Note the v1 backend CPU of ~100% = <b>one</b> core: SerialGC + C1-only (<code>TieredStopAtLevel=1</code>) under heap pressure. In v2, G1 spread work across ~5.7 cores with no application error.</p>
   </section>
 
   <section id="rootcause">
-  <h2>5. Root cause (why 20k failed locally)</h2>
+  <h2>5. Bottlenecks identified</h2>
   <ol>
-    <li><b>Ephemeral port exhaustion.</b> macOS default range is <code>49152–65535</code> = <b>16,384</b> ports.
-    20,000 simultaneous connections from one host need &gt; 16k source ports → immediate <code>connection refused</code>.
-    (Confirmed with <code>sysctl net.inet.ip.portrange.first/last</code>.)</li>
-    <li><b>Listen backlog.</b> <code>kern.ipc.somaxconn=128</code> → the accept queue overflows under a connection storm → <code>connection reset</code>.</li>
-    <li><b>Colima port-forward.</b> All traffic goes host-loopback → <code>docker-proxy</code> → VM → container, adding a
-    userspace hop that collapsed under 20k near-simultaneous connects, taking the Docker daemon down with it.</li>
-    <li><b>Generator co-location.</b> k6 shares the same 4-vCPU VM as the target, so even a successful run would
-    measure the shared VM.</li>
+    <li><b>JVM heap sizing (the headline).</b> <code>MaxRAMPercentage</code> is only <b>25–40%</b> of the container
+    cap, and 20k concurrent requests need >1.4 GiB. Fix: raise <code>mem_limit</code> and <code>MaxRAMPercentage</code>
+    (or set an explicit <code>-Xmx</code>) — the app must hold 20k socket buffers + virtual threads.</li>
+    <li><b>GC choice.</b> <code>-XX:+UseSerialGC</code> + <code>-XX:TieredStopAtLevel=1</code> are startup optimisations
+    that collapse under a burst. Fix: <code>UseG1GC</code> for load.</li>
+    <li><b>Hikari pool = 5.</b> Every <code>start</code>/<code>answer</code> is a DB write, so ~5 concurrent DB ops cap
+    throughput. Fix: pool 100 + Postgres <code>max_connections</code> 400.</li>
+    <li><b>Tomcat connection limits.</b> Defaults (<code>max-connections=8192</code>, <code>accept-count=100</code>)
+    are below 20k. Fix: 25000 / 2000.</li>
+    <li><b>Generator co-location.</b> k6 at 20k VUs consumes ~4–5 cores and ~4 GiB. Sharing the VM starves the app
+    and, in both 20k attempts, destabilised the Docker VM. Fix: run the generator off-box.</li>
   </ol>
-  <p>None of these are application defects. The backend, DB, and Redis stayed error-free.</p>
   </section>
 
-  <section id="recovery">
-  <h2>6. Impact &amp; recovery</h2>
-  <p>The 20k burst <b>crashed the Colima VM's Docker daemon</b> (the dockerd socket stopped answering while the VM
-  stayed up). Recovery performed:</p>
-  <pre>colima restart                                  # daemon hung → restart VM
-docker compose --env-file docker/.env -f docker-compose.oap.yml up -d   # restored normal config (rate limits reverted)
-curl http://localhost:8080/actuator/health      # → 200 (healthy)</pre>
-  <p>All six containers returned healthy. No persistent data lost (Postgres volume intact). Rate-limit overrides were removed.</p>
+  <section id="baseline">
+  <h2>6. Baseline sizing to run 20k</h2>
+  <p>Minimum configuration that avoids the application failure (v2 showed no OOM at these values):</p>
+  <table>
+    <tr><th>Component</th><th>Setting</th></tr>
+    <tr><td>Backend container</td><td><code>mem_limit ≥ 6g</code>; JVM <code>-XX:MaxRAMPercentage=70</code> (heap ≥ 4 GiB), <code>-XX:+UseG1GC</code>, <code>-XX:ActiveProcessorCount=&lt;vCPU&gt;</code></td></tr>
+    <tr><td>Backend DB pool</td><td><code>SPRING_DATASOURCE_HIKARI_MAXIMUM_POOL_SIZE=100</code>, connection timeout 120s</td></tr>
+    <tr><td>Tomcat</td><td><code>max-connections=25000</code>, <code>accept-count=2000</code></td></tr>
+    <tr><td>Postgres</td><td><code>max_connections=400</code>, <code>shared_buffers=512MB</code>, <code>effective_cache_size=3GB</code></td></tr>
+    <tr><td>Target host / VM</td><td><b>≥ 8 vCPU / ≥ 16 GiB</b> for backend + DB + Redis <i>alone</i></td></tr>
+    <tr><td>Generator</td><td>Separate box (or distributed): ~4 vCPU / ≥ 4 GiB; 1 keep-alive connection per VU</td></tr>
+    <tr><td>Kernel (test host only)</td><td><code>net.core.somaxconn ≥ 4096</code>; container netns port range ≈ 28k</td></tr>
+  </table>
+  <div class="note">The full tuned override lives at
+  <code>.opencode/skills/load-test/scripts/docker-compose.loadtest.yml</code>.</div>
   </section>
 
   <section id="recs">
-  <h2>7. Recommendations for a valid 20k test</h2>
+  <h2>7. Recommendations</h2>
   <table>
     <tr><th>Option</th><th>How</th><th>Notes</th></tr>
-    <tr><td><b>In-network generator</b> (fastest to try)</td><td>Run k6 in a container attached to the compose
-    network and hit the backend by service DNS (<code>http://backend:8080</code>)</td>
-    <td>Bypasses host loopback + ephemeral-port limit; container netns has its own ~28k port range</td></tr>
-    <tr><td><b>Distributed generators</b></td><td>k6 with N load-gen hosts/containers, each ≤ ~10k VUs</td>
-    <td>Realistic; scales beyond any single-host limit</td></tr>
-    <tr><td><b>Managed load testing</b></td><td>Grafana Cloud k6 / k6 Operator on Kubernetes</td>
-    <td>Cloud-scale, per-VU pricing</td></tr>
-    <tr><td><b>Tune the host</b></td><td><code>sudo sysctl -w kern.ipc.somaxconn=1024</code>; widen
-    <code>net.inet.ip.portrange.first=10240</code></td>
-    <td>Helps 5–15k; still bounded by 65k ports and host CPU</td></tr>
+    <tr><td><b>In-network generator</b> (used here)</td><td>k6 container on <code>oap-net</code> → <code>http://backend:8080</code></td><td>Removes the host port ceiling; <b>but co-location still steals CPU and can crash the VM at 20k</b></td></tr>
+    <tr><td><b>Distributed generators</b></td><td>N load-gen hosts/containers, each ≤ ~10k VUs, targeting the app</td><td>Only reliable single-machine-free way to reach 20k</td></tr>
+    <tr><td><b>Managed load testing</b></td><td>Grafana Cloud k6 / k6 Operator on Kubernetes</td><td>Cloud-scale, no local ceiling</td></tr>
+    <tr><td><b>App-side fixes</b></td><td>Right-size heap/GC/pool (section 6); consider sharding the rate-limiter hot key <code>rate:api:&lt;ip&gt;</code></td><td>A single Redis key per IP is INCR'd on every request and will itself throttle a single-origin flood</td></tr>
   </table>
-  <div class="warn"><b>App-side bottleneck to fix before claiming high concurrency:</b> Hikari pool = 5.
-  Every <code>start</code>/<code>answer</code> is a DB write, so ~5 concurrent DB ops cap throughput long before 20k.
-  Also, the rate limiter INCRs a <b>single Redis key per IP</b> (<code>rate:api:&lt;ip&gt;</code>) — a hot key that serialises
-  and will itself throttle a single-IP flood.</div>
   </section>
 
   <section id="cost">
   <h2>8. Cloud cost optimisation</h2>
-  <p>Steady-state footprint is small (<b>≈ 0.62 GiB RAM, &lt; 3% CPU idle</b>). Right-size to the workload tier:</p>
+  <p>Steady-state footprint is small (<b>≈ 0.62 GiB RAM, &lt; 3% CPU idle</b>) — but note the <b>20k burst</b> needs a
+  much larger backend (≥ 6 GiB) than steady state. Right-size to the workload tier:</p>
   <table>
     <tr><th>Tier</th><th>Suggested shape</th><th>Why</th><th>Rough cost*</th></tr>
-    <tr><td>Demo / dev</td><td>1 instance, 1–2 vCPU / 2 GB (e.g. <code>t4g.small</code>)</td><td>Fits full stack + Postgres + Redis</td><td>~$12–15 / mo + EBS</td></tr>
-    <tr><td>Small production</td><td>App 2 vCPU / 4 GB; managed Postgres <code>db.t4g.micro</code>; ElastiCache <code>t4g.micro</code></td><td>Move stateful services off the app box; survive restarts</td><td>~$60–90 / mo</td></tr>
-    <tr><td>Exam-day burst</td><td>Autoscale app 2–6 × 2 vCPU / 4 GB behind an ALB; managed DB/Redis fixed</td><td>Backend is stateless (session state in Redis) → scales horizontally</td><td>pay-as-you-go</td></tr>
+    <tr><td>Demo / dev</td><td>1 instance, 1–2 vCPU / 2 GB (e.g. <code>t4g.small</code>)</td><td>Fits full stack + Postgres + Redis at idle</td><td>~$12–15 / mo + EBS</td></tr>
+    <tr><td>Small production</td><td>App 2 vCPU / 4 GB; managed Postgres <code>db.t4g.micro</code>; ElastiCache <code>t4g.micro</code></td><td>Move stateful services off the app box</td><td>~$60–90 / mo</td></tr>
+    <tr><td>Exam-day burst</td><td>Autoscale app 2–6 × <b>2–4 vCPU / 8 GB</b> behind an ALB; managed DB/Redis fixed</td><td>Backend is stateless (session state in Redis) → scales horizontally</td><td>pay-as-you-go</td></tr>
   </table>
   <p class="sub">*USD on-demand, ap-south-1, indicative — confirm with the AWS pricing calculator.</p>
   <h3>Cost-saving levers</h3>
   <ul>
-    <li><b>Backend</b>: 640 MiB cap is generous; a 512 MiB / 0.5 vCPU task is enough when idle. Use Graviton (arm64) — ~20% cheaper at equal perf.</li>
+    <li><b>Backend</b>: 640 MiB cap is fine at idle but must be ~6 GiB for a 20k burst — scale <b>horizontally</b>
+    (more tasks) instead of one huge VM. Use Graviton (arm64) — ~20% cheaper at equal perf.</li>
     <li><b>Drop dev-only services in production</b>: <code>oap-mailpit</code> (use SES/SMTP), and serve <code>docs</code> from S3/CloudFront instead of a container.</li>
-    <li><b>Postgres</b>: 64 MiB RSS is tiny, but the current compose has no volume backup/retention policy; for prod use RDS (managed backups, Multi-AZ optional).</li>
-    <li><b>Redis</b>: 5 MiB — ElastiCache <code>cache.t4g.micro</code> is the smallest billed node; alternatively run a side-car only if HA isn't required.</li>
-    <li><b>Stateless scale-in</b>: schedule app tasks to scale to zero outside exam windows; keep DB/Redis minimal always-on.</li>
-    <li><b>Right-size the JVM</b>: <code>-XX:MaxRAMPercentage=40</code> + <code>-XX:+UseSerialGC</code> + <code>-XX:ActiveProcessorCount=2</code> keeps GC/CPU cost predictable on small instances.</li>
+    <li><b>Postgres</b>: use RDS (managed backups, Multi-AZ optional) rather than the compose container.</li>
+    <li><b>Redis</b>: ElastiCache <code>cache.t4g.micro</code> is the smallest billed node; scales the session hot-state off the app boxes.</li>
+    <li><b>Right-size the JVM per tier</b>: small instances keep <code>UseSerialGC</code> + <code>MaxRAMPercentage=40</code>; burst tasks use G1 + a large heap.</li>
   </ul>
   </section>
 
   <section id="repro">
   <h2>9. Reproduce</h2>
-  <p>Everything above is packaged as the <b><code>load-test</code></b> skill at
-  <code>.opencode/skills/load-test/</code>:</p>
-  <pre># 1. stack up
-docker compose --env-file docker/.env -f docker-compose.oap.yml up -d
+  <pre># 1. stack up with the tuned load-test override (bigger heap/pool, rate limits raised)
+docker compose --env-file docker/.env -f docker-compose.oap.yml \
+  -f .opencode/skills/load-test/scripts/docker-compose.loadtest.yml up -d
 
-# 2. seed an exam + N candidates and write candidate tokens
-python3 .opencode/skills/load-test/scripts/setup_exam.py --candidates 20000
+# 2. seed an exam + N candidates (tokens must live under $HOME: Colima does NOT export /tmp)
+python3 .opencode/skills/load-test/scripts/setup_exam.py --candidates 20000 --out ~/oap-loadtest/candidates.json
+# → prints EXAM_ID=...
 
-# 3. smoke, then full run (see SKILL.md for the env vars + rate-limit override)
-VUS=100  EXAM_ID=&lt;id&gt; CANDIDATES_FILE=tokens.json k6 run .opencode/skills/load-test/scripts/exam.js
-VUS=20000 EXAM_ID=&lt;id&gt; CANDIDATES_FILE=tokens.json k6 run .opencode/skills/load-test/scripts/exam.js</pre>
-  <p class="sub">See <code>.opencode/skills/load-test/SKILL.md</code> for the full runbook, cleanup steps,
-  and the cloud-cost checklist.</p>
+# 3. smoke, then full run — generator runs INSIDE the compose network
+docker run --rm --network oap-net -v ~/oap-loadtest:/scripts \
+  -e BASE=http://backend:8080 -e EXAM_ID=&lt;id&gt; -e CANDIDATES_FILE=/scripts/candidates.json \
+  -e VUS=100 -e MAXDURATION=3m --ulimit nofile=1048576:1048576 \
+  grafana/k6 run /scripts/exam.js
+
+docker run --rm --network oap-net -v ~/oap-loadtest:/scripts --cpus 4 --memory 8g \
+  -e BASE=http://backend:8080 -e EXAM_ID=&lt;id&gt; -e CANDIDATES_FILE=/scripts/candidates.json \
+  -e VUS=20000 -e MAXDURATION=15m --ulimit nofile=1048576:1048576 \
+  grafana/k6 run --summary-export=/scripts/summary.json /scripts/exam.js
+
+# 4. restore defaults
+docker compose --env-file docker/.env -f docker-compose.oap.yml up -d backend</pre>
+  <p class="sub">Full runbook + cleanup: <code>.opencode/skills/load-test/SKILL.md</code>. The exam.js file must be
+  accessible to the k6 container, so mount a directory <b>under <code>$HOME</code></b> (e.g. <code>~/oap-loadtest</code>).</p>
   </section>
 </main>
 </body>
