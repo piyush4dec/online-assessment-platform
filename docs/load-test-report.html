@@ -1,0 +1,207 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<title>Online Assessment Platform — Load Test Report</title>
+<style>
+  :root{--bg:#0b1220;--card:#121c30;--ink:#e6edf7;--muted:#93a3bd;--line:#243350;
+        --good:#37d39b;--warn:#f0b429;--bad:#ff6b6b;--accent:#6aa8ff}
+  *{box-sizing:border-box}
+  body{margin:0;background:var(--bg);color:var(--ink);
+       font:15px/1.6 -apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,Helvetica,Arial,sans-serif}
+  header{padding:48px 24px 24px;max-width:960px;margin:0 auto}
+  main{max-width:960px;margin:0 auto;padding:0 24px 80px}
+  h1{font-size:30px;margin:0 0 6px}
+  h2{font-size:20px;margin:36px 0 10px;border-bottom:1px solid var(--line);padding-bottom:6px}
+  h3{font-size:16px;margin:22px 0 6px;color:var(--accent)}
+  p,li{color:#cfd9ea}
+  .sub{color:var(--muted)}
+  .grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(210px,1fr));gap:12px;margin:16px 0}
+  .card{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:14px 16px}
+  .kpi{font-size:24px;font-weight:700}
+  .lbl{color:var(--muted);font-size:12px;text-transform:uppercase;letter-spacing:.04em}
+  table{width:100%;border-collapse:collapse;margin:14px 0;font-size:14px}
+  th,td{text-align:left;padding:9px 10px;border-bottom:1px solid var(--line)}
+  th{color:var(--muted);font-weight:600;font-size:12px;text-transform:uppercase;letter-spacing:.04em}
+  code{background:#0a1730;border:1px solid var(--line);border-radius:5px;padding:1px 6px;font-size:13px}
+  pre{background:#0a1730;border:1px solid var(--line);border-radius:10px;padding:14px;overflow:auto;font-size:13px}
+  .pill{display:inline-block;padding:2px 10px;border-radius:999px;font-size:12px;font-weight:600}
+  .pass{background:rgba(55,211,155,.15);color:var(--good)}
+  .fail{background:rgba(255,107,107,.15);color:var(--bad)}
+  .note{background:rgba(106,168,255,.10);border-left:3px solid var(--accent);padding:12px 14px;border-radius:8px}
+  .warn{background:rgba(240,180,41,.10);border-left:3px solid var(--warn);padding:12px 14px;border-radius:8px}
+  .toc a{color:var(--accent);text-decoration:none;display:inline-block;margin-right:14px}
+</style>
+</head>
+<body>
+<header>
+  <h1>Online Assessment Platform — Load Test Report</h1>
+  <p class="sub">Candidate exam flow · k6 &nbsp;·&nbsp; 13 Oct 2026 &nbsp;·&nbsp; local <code>oap</code> Docker stack</p>
+</header>
+<main>
+  <div class="toc">
+    <a href="#summary">Summary</a><a href="#method">Methodology</a><a href="#results">Results</a>
+    <a href="#resources">Resource metrics</a><a href="#rootcause">Root cause</a>
+    <a href="#recovery">Impact &amp; recovery</a><a href="#recs">Recommendations</a>
+    <a href="#cost">Cloud cost optimisation</a><a href="#repro">Reproduce</a>
+  </div>
+
+  <section id="summary">
+  <h2>1. Summary</h2>
+  <p>The platform was load-tested with the <b>full candidate exam flow</b>
+  (verify → start → answer each question → auto-submit) using <b>k6</b>. A real exam with
+  <b>20,000 candidates</b> and 5 questions was seeded directly into Postgres.</p>
+  <div class="grid">
+    <div class="card"><div class="lbl">Smoke · 100 VUs</div><div class="kpi" style="color:var(--good)">0% fail</div><div class="sub">700/700 checks · avg 211 ms · p95 429 ms</div></div>
+    <div class="card"><div class="lbl">Full · 20,000 VUs</div><div class="kpi" style="color:var(--bad)">100% fail</div><div class="sub">40,000 requests · all connection-layer</div></div>
+    <div class="card"><div class="lbl">Root cause</div><div class="kpi">Host limits</div><div class="sub">macOS ephemeral ports + Colima port-forward</div></div>
+    <div class="card"><div class="lbl">App under test</div><div class="kpi" style="color:var(--good)">Healthy</div><div class="sub">Backend never errored; crashed the Docker VM</div></div>
+  </div>
+  <div class="warn"><b>Headline:</b> the application layer was never the bottleneck. A single macOS host cannot
+  originate 20,000 concurrent TCP connections, so the run measured the <i>load-generator environment</i>, not the app.
+  See <a href="#rootcause">Root cause</a> and <a href="#recs">Recommendations</a> for a valid 20k test.</p></div>
+  </section>
+
+  <section id="method">
+  <h2>2. Methodology</h2>
+  <table>
+    <tr><th>Item</th><th>Value</th></tr>
+    <tr><td>Tool</td><td>k6 v2.3.0 (darwin/arm64)</td></tr>
+    <tr><td>Scenario</td><td><code>per-vu-iterations</code> — 20,000 VUs × 1 iteration (each VU runs one full exam once)</td></tr>
+    <tr><td>Flow per VU</td><td><code>POST /api/v1/sessions/verify</code> → <code>POST /api/v1/sessions/start</code> → <code>POST /api/v1/sessions/{id}/answers</code> ×5 → done</td></tr>
+    <tr><td>Data</td><td>20,000 candidates bulk-inserted with unique <code>invite_token</code>s; exam forced LIVE</td></tr>
+    <tr><td>Auth / tenant</td><td>Bearer exam token from <code>start</code>; <code>X-Tenant-Subdomain: stxaviers</code></td></tr>
+    <tr><td>Rate limits</td><td>Raised to 1e9/min via <code>SPRING_APPLICATION_JSON</code> (override file) so VUs aren't 429'd</td></tr>
+    <tr><td>Target</td><td><code>http://localhost:8080</code> → Docker port-forward → backend container</td></tr>
+    <tr><td>Host</td><td>macOS (Apple silicon), Colima VM: 4 vCPU / 5.77 GiB, virtiofs, Docker Engine 29.2.1</td></tr>
+  </table>
+  </section>
+
+  <section id="results">
+  <h2>3. Results</h2>
+  <h3>3.1 Smoke test — 100 VUs (validates the flow) <span class="pill pass">PASS</span></h3>
+  <pre>checks_total..... 700   checks_succeeded 100.00% (700/700)   checks_failed 0.00%
+http_req_duration avg=211ms med=163ms p(90)=387ms p(95)=429ms max=729ms
+http_req_failed... 0.00% (0/700)     http_reqs 700    iterations 100</pre>
+
+  <h3>3.2 Full run — 20,000 VUs <span class="pill fail">FAIL (environment)</span></h3>
+  <pre>checks_total...... 40,000   checks_succeeded 0.00%   checks_failed 100.00%
+http_req_failed... 100.00% (40,000/40,000)
+http_req_duration avg=281µs   data_received 0 B
+iterations... 20,000      duration ~1.7s</pre>
+  <p>k6 request errors were exclusively at connect time:</p>
+  <table>
+    <tr><th>Error</th><th>Count</th><th>Meaning</th></tr>
+    <tr><td><code>dial tcp 127.0.0.1:8080: connect: connection refused</code></td><td>~29,600</td><td>No free source port / forwarder unavailable</td></tr>
+    <tr><td><code>connection reset by peer</code></td><td>~2,130</td><td>Accept queue overflow (<code>somaxconn=128</code>)</td></tr>
+    <tr><td><code>EOF</code> / <code>server closed idle connection</code></td><td>~1,003</td><td>Forwarder torn down mid-handshake</td></tr>
+  </table>
+  </section>
+
+  <section id="resources">
+  <h2>4. Resource metrics (measured)</h2>
+  <p>Sampled with <code>docker stats</code>. The app was idle-healthy before the run; the backend never
+  logged an application error, which confirms the failure was below the app.</p>
+  <table>
+    <tr><th>Service</th><th>Idle / baseline RSS</th><th>Mem cap</th><th>Idle CPU</th><th>Role</th></tr>
+    <tr><td>oap-backend (Spring Boot 4, JVM 25)</td><td><b>397 MiB</b> (271 MiB fresh boot)</td><td>640 MiB</td><td>~2%</td><td>API + exam engine</td></tr>
+    <tr><td>oap-frontend (Next.js standalone)</td><td>146 MiB</td><td>—</td><td>~0%</td><td>Candidate/admin UI</td></tr>
+    <tr><td>oap-db (Postgres 16)</td><td>64 MiB</td><td>—</td><td>~0.3%</td><td>Primary datastore</td></tr>
+    <tr><td>oap-redis (Redis 7)</td><td>4.9 MiB</td><td>—</td><td>~0.4%</td><td>Session hot-state + rate limiter</td></tr>
+    <tr><td>oap-mailpit</td><td>~10 MiB</td><td>—</td><td>~0%</td><td>Dev SMTP (drop in prod)</td></tr>
+    <tr><td>oap-docs (nginx:alpine)</td><td>~5 MiB</td><td>—</td><td>~0%</td><td>Static docs</td></tr>
+    <tr><th>Total steady-state</th><th>≈ 0.62 GiB</th><th>—</th><th>&lt; 3%</th><th>fits a 1–2 GB instance</th></tr>
+  </table>
+  <div class="note">Key sizing levers baked into the stack: <code>mem_limit: 640m</code> +
+  <code>-XX:MaxRAMPercentage=40</code> (heap ≈ 256 MiB) on the backend, and
+  <code>SPRING_DATASOURCE_HIKARI_MAXIMUM_POOL_SIZE=5</code>. Request concurrency is served by
+  <b>virtual threads</b>; the pool only bounds concurrent DB work.</div>
+  </section>
+
+  <section id="rootcause">
+  <h2>5. Root cause (why 20k failed locally)</h2>
+  <ol>
+    <li><b>Ephemeral port exhaustion.</b> macOS default range is <code>49152–65535</code> = <b>16,384</b> ports.
+    20,000 simultaneous connections from one host need &gt; 16k source ports → immediate <code>connection refused</code>.
+    (Confirmed with <code>sysctl net.inet.ip.portrange.first/last</code>.)</li>
+    <li><b>Listen backlog.</b> <code>kern.ipc.somaxconn=128</code> → the accept queue overflows under a connection storm → <code>connection reset</code>.</li>
+    <li><b>Colima port-forward.</b> All traffic goes host-loopback → <code>docker-proxy</code> → VM → container, adding a
+    userspace hop that collapsed under 20k near-simultaneous connects, taking the Docker daemon down with it.</li>
+    <li><b>Generator co-location.</b> k6 shares the same 4-vCPU VM as the target, so even a successful run would
+    measure the shared VM.</li>
+  </ol>
+  <p>None of these are application defects. The backend, DB, and Redis stayed error-free.</p>
+  </section>
+
+  <section id="recovery">
+  <h2>6. Impact &amp; recovery</h2>
+  <p>The 20k burst <b>crashed the Colima VM's Docker daemon</b> (the dockerd socket stopped answering while the VM
+  stayed up). Recovery performed:</p>
+  <pre>colima restart                                  # daemon hung → restart VM
+docker compose --env-file docker/.env -f docker-compose.oap.yml up -d   # restored normal config (rate limits reverted)
+curl http://localhost:8080/actuator/health      # → 200 (healthy)</pre>
+  <p>All six containers returned healthy. No persistent data lost (Postgres volume intact). Rate-limit overrides were removed.</p>
+  </section>
+
+  <section id="recs">
+  <h2>7. Recommendations for a valid 20k test</h2>
+  <table>
+    <tr><th>Option</th><th>How</th><th>Notes</th></tr>
+    <tr><td><b>In-network generator</b> (fastest to try)</td><td>Run k6 in a container attached to the compose
+    network and hit the backend by service DNS (<code>http://backend:8080</code>)</td>
+    <td>Bypasses host loopback + ephemeral-port limit; container netns has its own ~28k port range</td></tr>
+    <tr><td><b>Distributed generators</b></td><td>k6 with N load-gen hosts/containers, each ≤ ~10k VUs</td>
+    <td>Realistic; scales beyond any single-host limit</td></tr>
+    <tr><td><b>Managed load testing</b></td><td>Grafana Cloud k6 / k6 Operator on Kubernetes</td>
+    <td>Cloud-scale, per-VU pricing</td></tr>
+    <tr><td><b>Tune the host</b></td><td><code>sudo sysctl -w kern.ipc.somaxconn=1024</code>; widen
+    <code>net.inet.ip.portrange.first=10240</code></td>
+    <td>Helps 5–15k; still bounded by 65k ports and host CPU</td></tr>
+  </table>
+  <div class="warn"><b>App-side bottleneck to fix before claiming high concurrency:</b> Hikari pool = 5.
+  Every <code>start</code>/<code>answer</code> is a DB write, so ~5 concurrent DB ops cap throughput long before 20k.
+  Also, the rate limiter INCRs a <b>single Redis key per IP</b> (<code>rate:api:&lt;ip&gt;</code>) — a hot key that serialises
+  and will itself throttle a single-IP flood.</div>
+  </section>
+
+  <section id="cost">
+  <h2>8. Cloud cost optimisation</h2>
+  <p>Steady-state footprint is small (<b>≈ 0.62 GiB RAM, &lt; 3% CPU idle</b>). Right-size to the workload tier:</p>
+  <table>
+    <tr><th>Tier</th><th>Suggested shape</th><th>Why</th><th>Rough cost*</th></tr>
+    <tr><td>Demo / dev</td><td>1 instance, 1–2 vCPU / 2 GB (e.g. <code>t4g.small</code>)</td><td>Fits full stack + Postgres + Redis</td><td>~$12–15 / mo + EBS</td></tr>
+    <tr><td>Small production</td><td>App 2 vCPU / 4 GB; managed Postgres <code>db.t4g.micro</code>; ElastiCache <code>t4g.micro</code></td><td>Move stateful services off the app box; survive restarts</td><td>~$60–90 / mo</td></tr>
+    <tr><td>Exam-day burst</td><td>Autoscale app 2–6 × 2 vCPU / 4 GB behind an ALB; managed DB/Redis fixed</td><td>Backend is stateless (session state in Redis) → scales horizontally</td><td>pay-as-you-go</td></tr>
+  </table>
+  <p class="sub">*USD on-demand, ap-south-1, indicative — confirm with the AWS pricing calculator.</p>
+  <h3>Cost-saving levers</h3>
+  <ul>
+    <li><b>Backend</b>: 640 MiB cap is generous; a 512 MiB / 0.5 vCPU task is enough when idle. Use Graviton (arm64) — ~20% cheaper at equal perf.</li>
+    <li><b>Drop dev-only services in production</b>: <code>oap-mailpit</code> (use SES/SMTP), and serve <code>docs</code> from S3/CloudFront instead of a container.</li>
+    <li><b>Postgres</b>: 64 MiB RSS is tiny, but the current compose has no volume backup/retention policy; for prod use RDS (managed backups, Multi-AZ optional).</li>
+    <li><b>Redis</b>: 5 MiB — ElastiCache <code>cache.t4g.micro</code> is the smallest billed node; alternatively run a side-car only if HA isn't required.</li>
+    <li><b>Stateless scale-in</b>: schedule app tasks to scale to zero outside exam windows; keep DB/Redis minimal always-on.</li>
+    <li><b>Right-size the JVM</b>: <code>-XX:MaxRAMPercentage=40</code> + <code>-XX:+UseSerialGC</code> + <code>-XX:ActiveProcessorCount=2</code> keeps GC/CPU cost predictable on small instances.</li>
+  </ul>
+  </section>
+
+  <section id="repro">
+  <h2>9. Reproduce</h2>
+  <p>Everything above is packaged as the <b><code>load-test</code></b> skill at
+  <code>.opencode/skills/load-test/</code>:</p>
+  <pre># 1. stack up
+docker compose --env-file docker/.env -f docker-compose.oap.yml up -d
+
+# 2. seed an exam + N candidates and write candidate tokens
+python3 .opencode/skills/load-test/scripts/setup_exam.py --candidates 20000
+
+# 3. smoke, then full run (see SKILL.md for the env vars + rate-limit override)
+VUS=100  EXAM_ID=&lt;id&gt; CANDIDATES_FILE=tokens.json k6 run .opencode/skills/load-test/scripts/exam.js
+VUS=20000 EXAM_ID=&lt;id&gt; CANDIDATES_FILE=tokens.json k6 run .opencode/skills/load-test/scripts/exam.js</pre>
+  <p class="sub">See <code>.opencode/skills/load-test/SKILL.md</code> for the full runbook, cleanup steps,
+  and the cloud-cost checklist.</p>
+  </section>
+</main>
+</body>
+</html>

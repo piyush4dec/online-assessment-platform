@@ -1,0 +1,5 @@
+services:
+  backend:
+    environment:
+      # Load-test only: raise throttles so many VUs from one IP aren't 429'd.
+      SPRING_APPLICATION_JSON: '{"chalknboard":{"rate-limit":{"login-per-minute":1000000000,"submit-per-minute":1000000000,"api-per-minute":1000000000}}}'
