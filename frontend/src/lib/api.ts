@@ -1,4 +1,5 @@
 import {
+  ADMIN_TOKEN_KEY,
   API_BASE_URL,
   TENANT_STORAGE_KEY,
   TENANT_SUBDOMAIN,
@@ -45,6 +46,8 @@ export class ApiError extends Error {
 }
 
 let accessToken: string | null = null;
+// Deduplicates concurrent refresh calls — only one in-flight at a time.
+let _refreshPromise: Promise<string> | null = null;
 
 export function setAccessToken(token: string | null): void {
   accessToken = token;
@@ -74,6 +77,8 @@ interface RequestOptions {
   token?: string | null;
   credentials?: RequestCredentials;
   anonymous?: boolean;
+  /** Internal flag — prevents infinite refresh-retry loops. */
+  _retry?: boolean;
 }
 
 async function request<T>(path: string, options: RequestOptions = {}): Promise<T> {
@@ -110,7 +115,40 @@ async function request<T>(path: string, options: RequestOptions = {}): Promise<T
     const envelope = payload as ApiErrorBody | undefined;
     const code = envelope?.error?.code ?? `HTTP_${response.status}`;
     const message = envelope?.error?.message ?? response.statusText;
-    throw new ApiError(response.status, code, message, envelope?.error?.traceId);
+    const err = new ApiError(response.status, code, message, envelope?.error?.traceId);
+
+    // Silently refresh the access token on TOKEN_EXPIRED and retry once.
+    // anonymous endpoints (login, refresh itself) are never retried to avoid loops.
+    if (
+      response.status === 401 &&
+      code === "TOKEN_EXPIRED" &&
+      !options.anonymous &&
+      !options._retry
+    ) {
+      try {
+        if (!_refreshPromise) {
+          _refreshPromise = request<AccessTokenResponse>("/api/v1/auth/refresh", {
+            method: "POST",
+            credentials: "include",
+            anonymous: true,
+          }).then((r) => {
+            accessToken = r.accessToken;
+            if (typeof window !== "undefined") {
+              window.sessionStorage.setItem(ADMIN_TOKEN_KEY, r.accessToken);
+            }
+            return r.accessToken;
+          }).finally(() => {
+            _refreshPromise = null;
+          });
+        }
+        const newToken = await _refreshPromise;
+        return request<T>(path, { ...options, token: newToken, _retry: true });
+      } catch {
+        // Refresh failed — fall through and throw the original 401 error.
+      }
+    }
+
+    throw err;
   }
 
   return payload as T;

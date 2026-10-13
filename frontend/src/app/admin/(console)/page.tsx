@@ -53,7 +53,7 @@ export default function ExamsPage() {
               </option>
             ))}
           </Select>
-          <Button variant="outline" onClick={() => refetch()} disabled={isFetching}>
+          <Button variant="outline" onClick={() => refetch()} disabled={isFetching} className="h-10 w-10 px-0">
             <RefreshCw className={isFetching ? "h-4 w-4 animate-spin" : "h-4 w-4"} />
           </Button>
           <Link

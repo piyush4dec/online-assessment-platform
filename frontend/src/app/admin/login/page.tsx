@@ -61,7 +61,7 @@ export default function AdminLoginPage() {
         <CardContent>
           <form onSubmit={onSubmit} className="space-y-4">
             {error ? <Alert tone="error">{error}</Alert> : null}
-            <Field label="Institution subdomain" hint="Sent as the X-Tenant-Subdomain header.">
+            <Field label="Institute Code">
               <Input
                 value={tenant}
                 onChange={(event) => setTenant(event.target.value)}
