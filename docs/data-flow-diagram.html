@@ -1,0 +1,660 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>ChalkNBoard — Data Flow Diagram (Swimlane)</title>
+  <style>
+    :root {
+      --bg: #f1f5f9;
+      --surface: #ffffff;
+      --card: #f8fafc;
+      --border: #e2e8f0;
+      --border2: #cbd5e1;
+      --text: #0f172a;
+      --muted: #64748b;
+      --accent: #4f46e5;
+    }
+    *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+    body {
+      background: var(--bg);
+      color: var(--text);
+      font-family: 'Segoe UI', system-ui, -apple-system, sans-serif;
+      min-height: 100vh;
+    }
+
+    /* ── HEADER ── */
+    header {
+      padding: 28px 40px 22px;
+      border-bottom: 1px solid var(--border);
+      display: flex;
+      align-items: flex-start;
+      gap: 20px;
+    }
+    .logo {
+      width: 42px; height: 42px; border-radius: 10px;
+      background: linear-gradient(135deg, #6366f1 0%, #8b5cf6 100%);
+      display: flex; align-items: center; justify-content: center;
+      font-size: 1.3rem; flex-shrink: 0; margin-top: 2px;
+    }
+    header h1 { font-size: 1.45rem; font-weight: 700; color: #0f172a; letter-spacing: -0.3px; }
+    header p  { color: var(--muted); font-size: 0.875rem; margin-top: 5px; max-width: 620px; line-height: 1.5; }
+    .badge {
+      display: inline-flex; align-items: center; gap: 6px;
+      padding: 3px 10px; border-radius: 20px;
+      background: rgba(79,70,229,0.08); border: 1px solid rgba(79,70,229,0.2);
+      color: #4338ca; font-size: 0.75rem; font-weight: 500; margin-top: 8px;
+    }
+
+    /* ── TABS ── */
+    .tabs {
+      display: flex; gap: 2px; padding: 0 40px;
+      overflow-x: auto; border-bottom: 1px solid var(--border);
+      background: var(--surface);
+    }
+    .tab-btn {
+      padding: 13px 18px;
+      border: none; border-bottom: 2px solid transparent;
+      background: transparent; color: var(--muted);
+      cursor: pointer; font-size: 0.83rem; font-weight: 500;
+      white-space: nowrap; transition: all 0.18s; font-family: inherit;
+    }
+    .tab-btn:hover { color: #334155; border-bottom-color: var(--border2); }
+    .tab-btn.active { color: #4338ca; border-bottom-color: var(--accent); }
+
+    /* ── FLOW PANELS ── */
+    .flow-panel { display: none; }
+    .flow-panel.active { display: block; }
+
+    .flow-header {
+      padding: 20px 40px 16px;
+      border-bottom: 1px solid var(--border);
+      background: var(--surface);
+    }
+    .flow-header h2 { font-size: 1rem; font-weight: 600; color: #0f172a; }
+    .flow-header p  { color: var(--muted); font-size: 0.83rem; margin-top: 5px; }
+
+    .diagram-scroll {
+      overflow-x: auto; padding: 24px 40px 28px;
+    }
+    .diagram-scroll svg { display: block; }
+
+    /* ── LEGEND ── */
+    .legend-section {
+      padding: 18px 40px;
+      border-top: 1px solid var(--border);
+      background: var(--surface);
+    }
+    .legend-title { font-size: 0.78rem; font-weight: 600; color: var(--muted); text-transform: uppercase; letter-spacing: 0.06em; margin-bottom: 12px; }
+    .legend-grid { display: flex; flex-wrap: wrap; gap: 10px 24px; }
+    .legend-item { display: flex; align-items: center; gap: 8px; font-size: 0.8rem; color: #475569; }
+    .legend-swatch { width: 14px; height: 14px; border-radius: 4px; flex-shrink: 0; }
+    .legend-arrow { display: flex; align-items: center; gap: 8px; font-size: 0.8rem; color: #475569; }
+    .arr-line { width: 28px; height: 2px; background: #64748b; position: relative; }
+    .arr-line::after { content:''; position:absolute; right:-1px; top:-3px; border: 4px solid transparent; border-left: 6px solid #64748b; }
+    .arr-dashed { border-top: 2px dashed #64748b; height: 0; width: 28px; position: relative; }
+    .arr-dashed::after { content:''; position:absolute; right:-1px; top:-4px; border: 4px solid transparent; border-left: 6px solid #64748b; }
+
+    /* ── FOOTER ── */
+    footer {
+      padding: 16px 40px;
+      border-top: 1px solid var(--border);
+      color: var(--muted); font-size: 0.78rem;
+      display: flex; justify-content: space-between; align-items: center;
+    }
+  </style>
+</head>
+<body>
+
+<header>
+  <div class="logo">📋</div>
+  <div>
+    <h1>ChalkNBoard — Data Flow Diagram</h1>
+    <p>Swimlane representation of key system data flows across actors, bounded contexts, and infrastructure layers.</p>
+    <div class="badge">🏗 MVP1 · Modular Monolith · Spring Boot 4.x + Next.js 15 + PostgreSQL 16 + Redis 7</div>
+  </div>
+</header>
+
+<div class="tabs">
+  <button class="tab-btn active" onclick="showFlow(0)">① Exam Creation &amp; Publishing</button>
+  <button class="tab-btn"        onclick="showFlow(1)">② Candidate Login &amp; Start</button>
+  <button class="tab-btn"        onclick="showFlow(2)">③ Answer Submission (Hot Path)</button>
+  <button class="tab-btn"        onclick="showFlow(3)">④ Session Recovery</button>
+  <button class="tab-btn"        onclick="showFlow(4)">⑤ Result Computation</button>
+</div>
+
+<div id="panel-0" class="flow-panel active"></div>
+<div id="panel-1" class="flow-panel"></div>
+<div id="panel-2" class="flow-panel"></div>
+<div id="panel-3" class="flow-panel"></div>
+<div id="panel-4" class="flow-panel"></div>
+
+<div class="legend-section">
+  <div class="legend-title">Legend — Swimlane Actors</div>
+  <div class="legend-grid" id="legend-grid"></div>
+  <div style="margin-top:14px; display:flex; gap:28px; flex-wrap:wrap;">
+    <div class="legend-arrow"><div class="arr-line"></div> Synchronous call / data flow</div>
+    <div class="legend-arrow"><div class="arr-dashed"></div> Async / return response</div>
+  </div>
+</div>
+
+<footer>
+  <span>ChalkNBoard Online Assessment Platform — Architecture Data Flow Diagram</span>
+  <span>Generated: October 2026 · HLD v1.1</span>
+</footer>
+
+<script>
+// ═══════════════════════════════════════════════════════════════════
+//  LAYOUT CONSTANTS
+// ═══════════════════════════════════════════════════════════════════
+const LANE_H  = 86;   // height of each lane
+const LABEL_W = 162;  // left label column width
+const COL_W   = 178;  // column width (center-to-center)
+const STEP_W  = 134;  // step box width
+const STEP_H  = 58;   // step box height
+const STEP_RX = 8;    // box corner radius
+const HDR_H   = 30;   // "TIME →" header strip height
+const PAD_R   = 44;   // right padding
+
+// ═══════════════════════════════════════════════════════════════════
+//  LANE COLOR PALETTE  (bg, stroke, text, label)
+// ═══════════════════════════════════════════════════════════════════
+const LC = {
+  admin:     { bg:'#eff6ff', stroke:'#2563eb', text:'#1e3a8a', label:'#1d4ed8' },
+  candidate: { bg:'#f0fdf4', stroke:'#16a34a', text:'#14532d', label:'#15803d' },
+  nextjs:    { bg:'#f5f3ff', stroke:'#7c3aed', text:'#3b0764', label:'#6d28d9' },
+  api:       { bg:'#fff7ed', stroke:'#ea580c', text:'#7c2d12', label:'#c2410c' },
+  postgres:  { bg:'#f0f9ff', stroke:'#0284c7', text:'#0c4a6e', label:'#0369a1' },
+  redis:     { bg:'#fef2f2', stroke:'#dc2626', text:'#7f1d1d', label:'#b91c1c' },
+  queue:     { bg:'#fefce8', stroke:'#b45309', text:'#451a03', label:'#92400e' },
+  email:     { bg:'#ecfdf5', stroke:'#059669', text:'#064e3b', label:'#047857' },
+  storage:   { bg:'#eef2ff', stroke:'#4f46e5', text:'#1e1b4b', label:'#4338ca' },
+  worker:    { bg:'#fdf4ff', stroke:'#a21caf', text:'#4a044e', label:'#86198f' },
+  scheduler: { bg:'#f8fafc', stroke:'#475569', text:'#0f172a', label:'#334155' },
+  ratelimit: { bg:'#fff1f2', stroke:'#be123c', text:'#4c0519', label:'#9f1239' },
+};
+
+const LEGEND_LABELS = {
+  admin:     'Admin Browser',
+  candidate: 'Candidate Browser',
+  nextjs:    'Next.js Frontend',
+  api:       'Spring Boot API',
+  postgres:  'PostgreSQL',
+  redis:     'Redis Cache',
+  queue:     'Redis Streams (Job Queue)',
+  email:     'SMTP / Email Service',
+  storage:   'Object Storage (S3)',
+  worker:    'Background Worker',
+  scheduler: 'Cron Scheduler',
+  ratelimit: 'Rate Limiter',
+};
+
+// ═══════════════════════════════════════════════════════════════════
+//  FLOW DATA  (5 flows)
+// ═══════════════════════════════════════════════════════════════════
+const flows = [
+
+  /* ───────────────────────────────────────────────────────────────
+     FLOW 1 — EXAM CREATION & PUBLISHING
+  ─────────────────────────────────────────────────────────────── */
+  {
+    title: '① Exam Creation & Publishing',
+    desc:  'Admin creates an exam, adds questions & candidates (CSV or manual), then publishes — triggering batch invitation emails to all registered candidates.',
+    lanes: [
+      { id:'admin',    label:'Admin Browser' },
+      { id:'nextjs',   label:'Next.js Frontend' },
+      { id:'api',      label:'Spring Boot API' },
+      { id:'postgres', label:'PostgreSQL' },
+      { id:'redis',    label:'Redis Cache' },
+      { id:'queue',    label:'Redis Streams\n(Job Queue)' },
+      { id:'email',    label:'SMTP / Email' },
+      { id:'candidate',label:'Candidate' },
+    ],
+    steps: [
+      { id:'a1',  lane:'admin',    col:1, lines:['Create Exam Form','name, config, schedule'] },
+      { id:'a2',  lane:'nextjs',   col:1, lines:['Client validation','Zod + React Hook Form'] },
+      { id:'a3',  lane:'api',      col:2, lines:['POST /api/v1/exams','TenantFilter + JwtFilter'] },
+      { id:'a4',  lane:'api',      col:3, lines:['ExamService.create()','Exam.create() aggregate'] },
+      { id:'a5',  lane:'postgres', col:3, lines:['INSERT exam','status = DRAFT'] },
+      { id:'a6',  lane:'admin',    col:4, lines:['Add Questions','CSV import or manual'] },
+      { id:'a7',  lane:'admin',    col:5, lines:['Upload Candidates','CSV bulk → invite tokens'] },
+      { id:'a8',  lane:'admin',    col:6, lines:['Click Publish','DRAFT → PUBLISHED'] },
+      { id:'a9',  lane:'api',      col:6, lines:['POST /exams/{id}/publish','validate: Q>0 & cands>0'] },
+      { id:'a10', lane:'api',      col:7, lines:['exam.publish()','state machine transition'] },
+      { id:'a11', lane:'postgres', col:7, lines:['UPDATE exam','status = PUBLISHED'] },
+      { id:'a12', lane:'redis',    col:7, lines:['ExamStateCache','putState(PUBLISHED)'] },
+      { id:'a13', lane:'queue',    col:8, lines:['enqueue(','SEND_INVITATION_BATCH)'] },
+      { id:'a14', lane:'email',    col:9, lines:['NotificationWorker','sendInvitation() → SMTP'] },
+      { id:'a15', lane:'candidate',col:9, lines:['Receives invite','email + token link'] },
+    ],
+    arrows: [
+      { from:'a1',  to:'a2',  label:'submit' },
+      { from:'a2',  to:'a3',  label:'POST /exams' },
+      { from:'a3',  to:'a4',  label:'authorized' },
+      { from:'a4',  to:'a5',  label:'save()' },
+      { from:'a5',  to:'a4',  label:'examId ✓', dashed:true },
+      { from:'a8',  to:'a9',  label:'POST /publish' },
+      { from:'a9',  to:'a10', label:'validated' },
+      { from:'a10', to:'a11', label:'UPDATE' },
+      { from:'a10', to:'a12', label:'cache state' },
+      { from:'a10', to:'a13', label:'enqueue' },
+      { from:'a13', to:'a14', label:'job consumed' },
+      { from:'a14', to:'a15', label:'SMTP delivery' },
+    ],
+  },
+
+  /* ───────────────────────────────────────────────────────────────
+     FLOW 2 — CANDIDATE LOGIN & EXAM START
+  ─────────────────────────────────────────────────────────────── */
+  {
+    title: '② Candidate Login & Exam Start',
+    desc:  'Candidate clicks the invite link → verifies identity via email → acknowledges instructions → exam session is created in PostgreSQL and hot state is stored in Redis.',
+    lanes: [
+      { id:'candidate', label:'Candidate Browser' },
+      { id:'nextjs',    label:'Next.js Frontend' },
+      { id:'api',       label:'Spring Boot API' },
+      { id:'redis',     label:'Redis Cache' },
+      { id:'postgres',  label:'PostgreSQL' },
+    ],
+    steps: [
+      { id:'b1',  lane:'candidate', col:1, lines:['Click invite link','/exam/login?token=JWT'] },
+      { id:'b2',  lane:'nextjs',    col:1, lines:['Validate token','format client-side'] },
+      { id:'b3',  lane:'candidate', col:2, lines:['Enter email','confirm identity'] },
+      { id:'b4',  lane:'api',       col:2, lines:['POST /sessions/verify','TenantFilter + JwtFilter'] },
+      { id:'b5',  lane:'postgres',  col:2, lines:['Load ExamCandidate','validate token + email'] },
+      { id:'b6',  lane:'postgres',  col:3, lines:['Load Exam','check state = LIVE'] },
+      { id:'b7',  lane:'redis',     col:3, lines:['EXISTS session:','one-session enforcement'] },
+      { id:'b8',  lane:'candidate', col:4, lines:['View Instructions','screen + browser check'] },
+      { id:'b9',  lane:'candidate', col:5, lines:['Acknowledge &','click Start Exam'] },
+      { id:'b10', lane:'api',       col:5, lines:['POST /sessions/start','StartExamUseCase'] },
+      { id:'b11', lane:'postgres',  col:5, lines:['INSERT exam_session','status = IN_PROGRESS'] },
+      { id:'b12', lane:'redis',     col:6, lines:['SET session:{id}','timer, index, ACTIVE'] },
+      { id:'b13', lane:'candidate', col:7, lines:['Fullscreen enforced','Exam interface renders'] },
+    ],
+    arrows: [
+      { from:'b1',  to:'b2',  label:'GET /exam/login' },
+      { from:'b2',  to:'b3',  label:'render login form' },
+      { from:'b3',  to:'b4',  label:'POST /verify' },
+      { from:'b4',  to:'b5',  label:'verifyIdentity()' },
+      { from:'b5',  to:'b6',  label:'load exam' },
+      { from:'b6',  to:'b7',  label:'session check' },
+      { from:'b7',  to:'b4',  label:'all checks pass', dashed:true },
+      { from:'b4',  to:'b8',  label:'200 OK' },
+      { from:'b8',  to:'b9',  label:'acknowledged' },
+      { from:'b9',  to:'b10', label:'POST /start' },
+      { from:'b10', to:'b11', label:'INSERT session' },
+      { from:'b10', to:'b12', label:'SET in Redis' },
+      { from:'b10', to:'b13', label:'{ sessionToken, Q1, timerMs }', dashed:true },
+    ],
+  },
+
+  /* ───────────────────────────────────────────────────────────────
+     FLOW 3 — ANSWER SUBMISSION (HOT PATH)
+  ─────────────────────────────────────────────────────────────── */
+  {
+    title: '③ Answer Submission (Hot Path)',
+    desc:  'Target: < 500ms p95. Redis is checked first (sub-ms), answer is persisted to PostgreSQL synchronously before HTTP 200, then session state is updated and activity logging is enqueued async.',
+    lanes: [
+      { id:'candidate', label:'Candidate Browser' },
+      { id:'ratelimit', label:'Rate Limiter\n(60 req/min/candidate)' },
+      { id:'api',       label:'Spring Boot API' },
+      { id:'redis',     label:'Redis (Session State)' },
+      { id:'postgres',  label:'PostgreSQL' },
+      { id:'queue',     label:'Redis Streams\n(Async Activity Log)' },
+    ],
+    steps: [
+      { id:'c1',  lane:'candidate', col:1, lines:['Select option(s)','click Submit'] },
+      { id:'c2',  lane:'ratelimit', col:1, lines:['Sliding window check','Redis counter / 60s'] },
+      { id:'c3',  lane:'api',       col:2, lines:['POST /sessions/{id}/answers','JwtFilter → SessionController'] },
+      { id:'c4',  lane:'redis',     col:2, lines:['GET session:{cand}:{exam}','check: ACTIVE, not PAUSED'] },
+      { id:'c5',  lane:'redis',     col:3, lines:['Compute timer:','serverNow − startedAt'] },
+      { id:'c6',  lane:'postgres',  col:3, lines:['INSERT candidate_answers','ON CONFLICT DO NOTHING'] },
+      { id:'c7',  lane:'redis',     col:4, lines:['HSET session:','currentIdx+1, lastActivity'] },
+      { id:'c8',  lane:'queue',     col:4, lines:['enqueue(LOG_ACTIVITY)','non-blocking, async'] },
+      { id:'c9',  lane:'postgres',  col:5, lines:['SELECT next question','by index + seed'] },
+      { id:'c10', lane:'candidate', col:5, lines:['Render next question','+ corrected timerMs'] },
+    ],
+    arrows: [
+      { from:'c1',  to:'c2',  label:'POST /answers' },
+      { from:'c2',  to:'c3',  label:'pass ✓' },
+      { from:'c3',  to:'c4',  label:'GET session' },
+      { from:'c4',  to:'c5',  label:'timer calc' },
+      { from:'c5',  to:'c6',  label:'persist answer (sync)' },
+      { from:'c6',  to:'c7',  label:'update state' },
+      { from:'c7',  to:'c8',  label:'async enqueue' },
+      { from:'c7',  to:'c9',  label:'fetch next Q' },
+      { from:'c9',  to:'c10', label:'200 OK { nextQ, timerMs }' },
+    ],
+  },
+
+  /* ───────────────────────────────────────────────────────────────
+     FLOW 4 — SESSION RECOVERY
+  ─────────────────────────────────────────────────────────────── */
+  {
+    title: '④ Session Recovery Flow',
+    desc:  'Candidate disconnects mid-exam → 15-min grace window starts (timer still runs on server) → admin approves recovery → candidate receives link and resumes from the exact question they left off.',
+    lanes: [
+      { id:'candidate', label:'Candidate Browser' },
+      { id:'admin',     label:'Admin Browser' },
+      { id:'api',       label:'Spring Boot API' },
+      { id:'redis',     label:'Redis Cache' },
+      { id:'postgres',  label:'PostgreSQL' },
+      { id:'queue',     label:'Redis Streams\n(Job Queue)' },
+      { id:'email',     label:'SMTP / Email' },
+    ],
+    steps: [
+      { id:'d1',  lane:'candidate', col:1, lines:['Disconnects','(network drop / tab close)'] },
+      { id:'d2',  lane:'api',       col:1, lines:['handleDisconnect()','heartbeat miss > 60s'] },
+      { id:'d3',  lane:'redis',     col:1, lines:['HSET status:','DISCONNECTED, disconnectedAt'] },
+      { id:'d4',  lane:'postgres',  col:1, lines:['UPDATE session','status = DISCONNECTED'] },
+      { id:'d5',  lane:'redis',     col:2, lines:['EXPIRE session:','grace window TTL (15 min)'] },
+      { id:'d6',  lane:'admin',     col:2, lines:['Dashboard: session','flagged → Requires Recovery'] },
+      { id:'d7',  lane:'admin',     col:3, lines:['Click','Approve Recovery'] },
+      { id:'d8',  lane:'api',       col:3, lines:['POST /sessions/{id}/approve-recovery','validate: attempts < max'] },
+      { id:'d9',  lane:'postgres',  col:3, lines:['INSERT recovery_request','approved_at + token'] },
+      { id:'d10', lane:'queue',     col:4, lines:['enqueue(','SEND_RECOVERY_EMAIL)'] },
+      { id:'d11', lane:'email',     col:4, lines:['NotificationWorker','sendRecoveryLink()'] },
+      { id:'d12', lane:'candidate', col:5, lines:['Receives recovery','link in email'] },
+      { id:'d13', lane:'candidate', col:6, lines:['Click link →','GET /sessions/{id}/status'] },
+      { id:'d14', lane:'api',       col:6, lines:['SessionService','selfReconnect()'] },
+      { id:'d15', lane:'redis',     col:6, lines:['Restore session:','ACTIVE, timer continues'] },
+      { id:'d16', lane:'candidate', col:7, lines:['Exam resumes','from Q#N exactly'] },
+    ],
+    arrows: [
+      { from:'d1',  to:'d2',  label:'disconnect event' },
+      { from:'d2',  to:'d3',  label:'update Redis' },
+      { from:'d2',  to:'d4',  label:'UPDATE db' },
+      { from:'d3',  to:'d5',  label:'set TTL' },
+      { from:'d4',  to:'d6',  label:'admin poll' },
+      { from:'d6',  to:'d7',  label:'decision' },
+      { from:'d7',  to:'d8',  label:'POST /approve' },
+      { from:'d8',  to:'d9',  label:'INSERT request' },
+      { from:'d8',  to:'d10', label:'enqueue email' },
+      { from:'d10', to:'d11', label:'worker consumes' },
+      { from:'d11', to:'d12', label:'SMTP delivery' },
+      { from:'d12', to:'d13', label:'click link' },
+      { from:'d13', to:'d14', label:'reconnect' },
+      { from:'d14', to:'d15', label:'restore state' },
+      { from:'d15', to:'d16', label:'200 OK { Q#N, timerMs }', dashed:true },
+    ],
+  },
+
+  /* ───────────────────────────────────────────────────────────────
+     FLOW 5 — RESULT COMPUTATION
+  ─────────────────────────────────────────────────────────────── */
+  {
+    title: '⑤ Result Computation (Post-Exam)',
+    desc:  'Exam closes (cron or force-close) → all active sessions auto-submitted → scores computed per candidate → exam summary generated → reports exported to S3 for admin download & candidate score view.',
+    lanes: [
+      { id:'scheduler', label:'Cron Scheduler' },
+      { id:'api',       label:'Spring Boot API' },
+      { id:'postgres',  label:'PostgreSQL' },
+      { id:'queue',     label:'Redis Streams\n(Job Queue)' },
+      { id:'worker',    label:'Result / Report Worker' },
+      { id:'storage',   label:'Object Storage (S3)' },
+      { id:'admin',     label:'Admin Browser' },
+      { id:'candidate', label:'Candidate Browser' },
+    ],
+    steps: [
+      { id:'e1',  lane:'scheduler', col:1, lines:['ExamAutoCompleteJob','every 30s cron'] },
+      { id:'e2',  lane:'api',       col:1, lines:['completeExpiredExams()','isPastWindow() = true'] },
+      { id:'e3',  lane:'api',       col:2, lines:['exam.complete()','LIVE → COMPLETED'] },
+      { id:'e4',  lane:'postgres',  col:2, lines:['UPDATE exam','status = COMPLETED'] },
+      { id:'e5',  lane:'api',       col:3, lines:['autoSubmitAll()','mark unanswered = 0 pts'] },
+      { id:'e6',  lane:'postgres',  col:3, lines:['UPDATE sessions','+ INSERT unanswered answers'] },
+      { id:'e7',  lane:'queue',     col:3, lines:['enqueue(','COMPUTE_RESULTS, examId)'] },
+      { id:'e8',  lane:'worker',    col:4, lines:['ResultService','computeResults(examId)'] },
+      { id:'e9',  lane:'postgres',  col:4, lines:['Load all sessions','+ candidate_answers'] },
+      { id:'e10', lane:'worker',    col:5, lines:['Score each answer','MCQ_SINGLE / MCQ_MULTI'] },
+      { id:'e11', lane:'postgres',  col:5, lines:['INSERT candidate_results','INSERT exam_summary'] },
+      { id:'e12', lane:'queue',     col:6, lines:['enqueue(','GENERATE_REPORT_*)'] },
+      { id:'e13', lane:'worker',    col:6, lines:['ReportService:','CSV + PDF generation'] },
+      { id:'e14', lane:'storage',   col:7, lines:['Store report','generate signed URL'] },
+      { id:'e15', lane:'admin',     col:7, lines:['Download reports','summary, ranklist, Q-analysis'] },
+      { id:'e16', lane:'candidate', col:7, lines:['View score','GET /result/{sessionId}'] },
+    ],
+    arrows: [
+      { from:'e1',  to:'e2',  label:'trigger' },
+      { from:'e2',  to:'e3',  label:'process' },
+      { from:'e3',  to:'e4',  label:'UPDATE' },
+      { from:'e3',  to:'e5',  label:'then autoSubmit' },
+      { from:'e5',  to:'e6',  label:'UPDATE + INSERT' },
+      { from:'e5',  to:'e7',  label:'enqueue job' },
+      { from:'e7',  to:'e8',  label:'worker picks up' },
+      { from:'e8',  to:'e9',  label:'load data' },
+      { from:'e9',  to:'e10', label:'score answers' },
+      { from:'e10', to:'e11', label:'persist results' },
+      { from:'e11', to:'e12', label:'enqueue report job' },
+      { from:'e12', to:'e13', label:'worker picks up' },
+      { from:'e13', to:'e14', label:'upload' },
+      { from:'e14', to:'e15', label:'signed URL' },
+      { from:'e11', to:'e16', label:'result available', dashed:true },
+    ],
+  },
+];
+
+// ═══════════════════════════════════════════════════════════════════
+//  HELPERS
+// ═══════════════════════════════════════════════════════════════════
+function laneIdx(flowData, laneId) {
+  return flowData.lanes.findIndex(l => l.id === laneId);
+}
+
+function stepCx(step) {
+  return LABEL_W + (step.col - 1) * COL_W + COL_W / 2;
+}
+
+function laneCy(idx) {
+  return HDR_H + idx * LANE_H + LANE_H / 2;
+}
+
+function esc(s) {
+  return String(s)
+    .replace(/&/g,'&amp;')
+    .replace(/</g,'&lt;')
+    .replace(/>/g,'&gt;')
+    .replace(/"/g,'&quot;');
+}
+
+// ═══════════════════════════════════════════════════════════════════
+//  SVG RENDERER
+// ═══════════════════════════════════════════════════════════════════
+function renderSVG(fd) {
+  const numCols  = Math.max(...fd.steps.map(s => s.col));
+  const numLanes = fd.lanes.length;
+  const W = LABEL_W + numCols * COL_W + PAD_R;
+  const H = HDR_H + numLanes * LANE_H + 8;
+
+  // ── build step position map ──────────────────────────────────────
+  const pos = {};
+  fd.steps.forEach(step => {
+    const li = laneIdx(fd, step.lane);
+    pos[step.id] = { cx: stepCx(step), cy: laneCy(li), lane: step.lane, col: step.col };
+  });
+
+  let s = `<svg class="swimlane" viewBox="0 0 ${W} ${H}" width="${W}" height="${H}" xmlns="http://www.w3.org/2000/svg">`;
+
+  // ── defs: arrowhead markers per lane ────────────────────────────
+  s += `<defs>`;
+  const seenLanes = new Set(fd.steps.map(st => st.lane));
+  seenLanes.forEach(lid => {
+    const c = LC[lid] || LC.api;
+    s += `<marker id="ah-${lid}" markerWidth="7" markerHeight="5" refX="7" refY="2.5" orient="auto" markerUnits="strokeWidth">
+      <polygon points="0 0, 7 2.5, 0 5" fill="${c.stroke}"/>
+    </marker>`;
+    s += `<marker id="ahd-${lid}" markerWidth="7" markerHeight="5" refX="7" refY="2.5" orient="auto" markerUnits="strokeWidth">
+      <polygon points="0 0, 7 2.5, 0 5" fill="${c.stroke}" opacity="0.55"/>
+    </marker>`;
+  });
+  s += `</defs>`;
+
+  // ── page background ──────────────────────────────────────────────
+  s += `<rect width="${W}" height="${H}" fill="#f8fafc" rx="6"/>`;
+
+  // ── TIME → header strip ──────────────────────────────────────────
+  s += `<rect x="${LABEL_W}" y="0" width="${W - LABEL_W}" height="${HDR_H}" fill="#e2e8f0"/>`;
+  s += `<text x="${LABEL_W + 14}" y="${HDR_H - 9}" fill="#94a3b8" font-size="10.5" font-family="monospace" font-weight="700" letter-spacing="2">TIME →</text>`;
+
+  // Column tick marks
+  for (let c = 0; c <= numCols; c++) {
+    const x = LABEL_W + c * COL_W;
+    s += `<line x1="${x}" y1="${HDR_H - 5}" x2="${x}" y2="${HDR_H}" stroke="#94a3b8" stroke-width="1"/>`;
+    s += `<line x1="${x}" y1="${HDR_H}" x2="${x}" y2="${H}" stroke="#e2e8f0" stroke-width="1"/>`;
+  }
+
+  // ── lane strips ──────────────────────────────────────────────────
+  fd.lanes.forEach((lane, i) => {
+    const c  = LC[lane.id] || LC.api;
+    const y  = HDR_H + i * LANE_H;
+    const cy = y + LANE_H / 2;
+
+    // alternating row tint
+    s += `<rect x="0" y="${y}" width="${W}" height="${LANE_H}" fill="${c.bg}" opacity="${i % 2 === 0 ? 1 : 0.65}"/>`;
+    // separator line
+    if (i > 0) s += `<line x1="0" y1="${y}" x2="${W}" y2="${y}" stroke="#e2e8f0" stroke-width="1"/>`;
+    // left accent bar
+    s += `<rect x="0" y="${y}" width="4" height="${LANE_H}" fill="${c.stroke}"/>`;
+    // label area bg
+    s += `<rect x="4" y="${y}" width="${LABEL_W - 4}" height="${LANE_H}" fill="${c.bg}"/>`;
+    // label text (support \n)
+    const parts = lane.label.split('\n');
+    if (parts.length === 1) {
+      s += `<text x="14" y="${cy + 4}" fill="${c.label}" font-size="11.5" font-weight="700" font-family="'Segoe UI',system-ui,sans-serif">${esc(parts[0])}</text>`;
+    } else {
+      s += `<text x="14" y="${cy - 5}" fill="${c.label}" font-size="11" font-weight="700" font-family="'Segoe UI',system-ui,sans-serif">${esc(parts[0])}</text>`;
+      s += `<text x="14" y="${cy + 10}" fill="${c.label}" font-size="9.5" font-weight="500" opacity="0.8" font-family="'Segoe UI',system-ui,sans-serif">${esc(parts[1])}</text>`;
+    }
+    // label divider
+    s += `<line x1="${LABEL_W}" y1="${y}" x2="${LABEL_W}" y2="${y + LANE_H}" stroke="${c.stroke}" stroke-width="1" opacity="0.3"/>`;
+  });
+
+  // bottom border
+  s += `<line x1="0" y1="${H - 1}" x2="${W}" y2="${H - 1}" stroke="#e2e8f0" stroke-width="1"/>`;
+
+  // ── arrows (drawn under step boxes) ─────────────────────────────
+  fd.arrows.forEach(arrow => {
+    const src = pos[arrow.from];
+    const tgt = pos[arrow.to];
+    if (!src || !tgt) return;
+
+    const srcLi = laneIdx(fd, src.lane);
+    const tgtLi = laneIdx(fd, tgt.lane);
+    const c = LC[src.lane] || LC.api;
+    const dashed = arrow.dashed;
+    const stroke = dashed ? `${c.stroke}88` : c.stroke;
+    const dashAttr = dashed ? 'stroke-dasharray="5 3"' : '';
+    const marker = dashed ? `url(#ahd-${src.lane})` : `url(#ah-${src.lane})`;
+
+    let path = '';
+    let lblX = 0, lblY = 0;
+
+    const hw = STEP_W / 2 + 3;  // half-width clearance
+    const hh = STEP_H / 2 + 3;  // half-height clearance
+
+    if (srcLi === tgtLi) {
+      // ── same lane: horizontal ──
+      const goR = tgt.cx > src.cx;
+      const x1 = src.cx + (goR ? hw : -hw);
+      const x2 = tgt.cx + (goR ? -hw : hw);
+      path = `M ${x1} ${src.cy} L ${x2} ${src.cy}`;
+      lblX = (x1 + x2) / 2;
+      lblY = src.cy - 7;
+
+    } else if (src.cx === tgt.cx) {
+      // ── same column: vertical ──
+      const goD = tgtLi > srcLi;
+      const y1 = src.cy + (goD ? hh : -hh);
+      const y2 = tgt.cy + (goD ? -hh : hh);
+      path = `M ${src.cx} ${y1} L ${src.cx} ${y2}`;
+      lblX = src.cx + 6;
+      lblY = (y1 + y2) / 2;
+
+    } else {
+      // ── L-shaped: horizontal then vertical ──
+      const goR = tgt.cx > src.cx;
+      const goD = tgtLi > srcLi;
+      const x1 = src.cx + (goR ? hw : -hw);
+      const y2 = tgt.cy + (goD ? -hh : hh);
+      path = `M ${x1} ${src.cy} L ${tgt.cx} ${src.cy} L ${tgt.cx} ${y2}`;
+      lblX = (x1 + tgt.cx) / 2;
+      lblY = src.cy - 7;
+    }
+
+    s += `<path d="${path}" fill="none" stroke="${stroke}" stroke-width="1.6" ${dashAttr} marker-end="${marker}" stroke-linecap="round" stroke-linejoin="round"/>`;
+
+    // label
+    if (arrow.label && arrow.label.trim()) {
+      s += `<text x="${lblX}" y="${lblY}" fill="#64748b" font-size="9" text-anchor="middle" font-family="'Segoe UI',system-ui,sans-serif">${esc(arrow.label)}</text>`;
+    }
+  });
+
+  // ── step boxes (drawn on top) ────────────────────────────────────
+  fd.steps.forEach(step => {
+    const li   = laneIdx(fd, step.lane);
+    const c    = LC[step.lane] || LC.api;
+    const cx   = stepCx(step);
+    const cy   = laneCy(li);
+    const bx   = cx - STEP_W / 2;
+    const by   = cy - STEP_H / 2;
+
+    // drop shadow
+    s += `<rect x="${bx + 1}" y="${by + 2}" width="${STEP_W}" height="${STEP_H}" rx="${STEP_RX}" fill="${c.stroke}" opacity="0.10"/>`;
+    // box fill
+    s += `<rect x="${bx}" y="${by}" width="${STEP_W}" height="${STEP_H}" rx="${STEP_RX}" fill="#ffffff" stroke="${c.stroke}" stroke-width="1.5"/>`;
+    // top color accent strip
+    s += `<rect x="${bx}" y="${by}" width="${STEP_W}" height="4" rx="${STEP_RX}" fill="${c.stroke}"/>`;
+
+    // text lines
+    const lines = step.lines;
+    const lh = 14;
+    const tH = lines.length * lh;
+    const ty0 = cy - tH / 2 + lh / 2 + 2;
+    lines.forEach((line, j) => {
+      s += `<text x="${cx}" y="${ty0 + j * lh}" fill="${j === 0 ? c.label : c.text}" font-size="${j === 0 ? '10.5' : '9.5'}" font-weight="${j === 0 ? '700' : '500'}" text-anchor="middle" font-family="'Segoe UI',system-ui,sans-serif" opacity="${j === 0 ? 1 : 0.82}">${esc(line)}</text>`;
+    });
+  });
+
+  s += `</svg>`;
+  return s;
+}
+
+// ═══════════════════════════════════════════════════════════════════
+//  RENDER ALL
+// ═══════════════════════════════════════════════════════════════════
+function renderAll() {
+  flows.forEach((fd, i) => {
+    const panel = document.getElementById(`panel-${i}`);
+    panel.innerHTML = `
+      <div class="flow-header">
+        <h2>${esc(fd.title)}</h2>
+        <p>${esc(fd.desc)}</p>
+      </div>
+      <div class="diagram-scroll">${renderSVG(fd)}</div>
+    `;
+  });
+  renderLegend();
+}
+
+function renderLegend() {
+  const grid = document.getElementById('legend-grid');
+  const seen = new Set();
+  flows.forEach(fd => fd.lanes.forEach(l => seen.add(l.id)));
+  const items = [...seen].map(id => {
+    const c = LC[id] || LC.api;
+    return `<div class="legend-item">
+      <div class="legend-swatch" style="background:${c.stroke};opacity:0.85;"></div>
+      <span>${LEGEND_LABELS[id] || id}</span>
+    </div>`;
+  });
+  grid.innerHTML = items.join('');
+}
+
+function showFlow(idx) {
+  document.querySelectorAll('.flow-panel').forEach((p, i) => p.classList.toggle('active', i === idx));
+  document.querySelectorAll('.tab-btn').forEach((b, i) => b.classList.toggle('active', i === idx));
+}
+
+renderAll();
+</script>
+</body>
+</html>
