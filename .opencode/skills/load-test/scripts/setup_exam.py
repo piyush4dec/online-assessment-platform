@@ -46,11 +46,25 @@ def build_parser():
     p.add_argument("--start-in-secs", type=int, default=30, help="window opens this many seconds out")
     p.add_argument("--window-minutes", type=int, default=180)
     p.add_argument("--umbrella-secs", type=int, default=3600)
+    p.add_argument("--questions", default=None,
+                   help="JSON bank file overriding BANK "
+                        "(list of {text,type,timeLimitSecs,marksOverride,"
+                        "options:[{label,text,correct}]})")
     return p
 
 
 def main(argv=None):
     args = build_parser().parse_args(argv)
+    bank = BANK
+    if args.questions:
+        with open(args.questions) as fh:
+            raw = json.load(fh)
+        bank = [{"text": q["text"], "type": q["type"],
+                 "timeLimitSecs": q.get("timeLimitSecs", 300),
+                 "marksOverride": q.get("marksOverride"),
+                 "options": [(o["label"], o["text"], o["correct"]) for o in q["options"]]}
+                for q in raw]
+        print(f"custom bank: {len(bank)} questions from {args.questions}")
     db = ["docker", "exec", "-i", args.db_container, "psql", "-U", args.db_user, "-d", args.db_name]
 
     def call(method, path, body=None, token=None, timeout=30):
@@ -90,12 +104,12 @@ def main(argv=None):
     exam_id = exam["id"]
     print("exam:", exam_id)
 
-    for q in BANK:
+    for q in bank:
         payload = {"text": q["text"], "type": q["type"],
                    "options": [{"label": l, "text": t, "correct": c} for l, t, c in q["options"]],
                    "timeLimitSecs": q["timeLimitSecs"], "marksOverride": q["marksOverride"]}
         call("POST", f"/api/v1/exams/{exam_id}/questions", payload, token=admin)
-    print(f"{len(BANK)} questions added")
+    print(f"{len(bank)} questions added")
 
     inst = psql(f"SELECT institution_id FROM exams WHERE id='{exam_id}'")
     print(f"bulk-inserting {args.candidates} candidates...")
