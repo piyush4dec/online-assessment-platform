@@ -3,12 +3,8 @@ package com.chalknboard.exam.infra;
 import com.chalknboard.candidate.application.CandidateCountUseCase;
 import com.chalknboard.exam.domain.ports.in.ExamQueryPort;
 import com.chalknboard.exam.domain.ports.out.ExamDependencies.CandidateCountPort;
-import com.chalknboard.exam.domain.ports.out.ExamDependencies.QuestionCountPort;
-import com.chalknboard.exam.domain.ports.out.ExamDependencies.SessionLifecyclePort;
 import com.chalknboard.exam.domain.ports.out.ExamRepository;
 import com.chalknboard.exam.domain.ports.out.ExamStateCache;
-import com.chalknboard.question.application.QuestionQueryUseCase;
-import com.chalknboard.session.application.AutoSubmitAllUseCase;
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
 import org.springframework.data.redis.core.StringRedisTemplate;
@@ -39,21 +35,9 @@ class ExamModuleConfig {
         return new ExamQueryAdapter(examRepository);
     }
 
-    /** Publish validation counts questions through the question context's inbound query port. */
-    @Bean
-    QuestionCountPort questionCountPort(QuestionQueryUseCase questions) {
-        return new QuestionCountAclAdapter(questions);
-    }
-
     /** Publish validation counts candidates through the candidate context's inbound query port. */
     @Bean
     CandidateCountPort candidateCountPort(CandidateCountUseCase candidates) {
         return new CandidateCountAclAdapter(candidates);
-    }
-
-    /** Pause/resume/force-close drive session timers through the session context's inbound port. */
-    @Bean
-    SessionLifecyclePort sessionLifecyclePort(AutoSubmitAllUseCase sessions) {
-        return new SessionLifecycleAclAdapter(sessions);
     }
 }

@@ -1,4 +1,4 @@
-package com.chalknboard.shared.infra;
+package com.chalknboard.observability;
 
 import static org.assertj.core.api.Assertions.assertThat;
 

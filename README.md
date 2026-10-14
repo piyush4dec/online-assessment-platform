@@ -152,6 +152,10 @@ export DOCKER_HOST=unix://$HOME/.colima/default/docker.sock TESTCONTAINERS_RYUK_
 mvn test
 ```
 
+`ModulithArchitectureTest` verifies the module DAG (no cycles) and that cross-module access
+goes only through named interfaces (`ports`, `use-cases`, `domain`, `model`) or the open
+`shared` kernel — no `allowedDependencies` (they reject named-interface use in Modulith 2.x).
+
 Note: the exam-state scheduler ticks every 30 s, so the smoke test waits ~30 s for `PUBLISHED → LIVE`.
 
 ## Logging

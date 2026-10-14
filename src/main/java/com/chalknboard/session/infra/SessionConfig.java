@@ -3,8 +3,10 @@ package com.chalknboard.session.infra;
 import com.chalknboard.candidate.domain.CandidateVerificationPort;
 import com.chalknboard.candidate.application.CandidateNotificationUseCase;
 import com.chalknboard.exam.domain.ports.in.ExamQueryPort;
+import com.chalknboard.exam.domain.ports.out.ExamDependencies.SessionLifecyclePort;
 import com.chalknboard.exam.domain.ports.out.ExamStateCache;
 import com.chalknboard.question.application.QuestionQueryUseCase;
+import com.chalknboard.session.application.AutoSubmitAllUseCase;
 import com.chalknboard.session.domain.AnswerRepository;
 import com.chalknboard.session.domain.CandidatePort;
 import com.chalknboard.session.domain.ExamStatePort;
@@ -53,5 +55,11 @@ class SessionConfig {
     @Bean
     QuestionPort questionPort(QuestionQueryUseCase questions) {
         return new QuestionAclAdapter(questions);
+    }
+
+    /** Serves the exam context's pause/resume/force-close; implemented here so only session reads exam. */
+    @Bean
+    SessionLifecyclePort examSessionLifecyclePort(AutoSubmitAllUseCase sessions) {
+        return new ExamSessionLifecycleAdapter(sessions);
     }
 }

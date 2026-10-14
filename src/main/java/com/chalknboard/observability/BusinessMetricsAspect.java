@@ -1,4 +1,4 @@
-package com.chalknboard.shared.infra;
+package com.chalknboard.observability;
 
 import com.chalknboard.session.application.SubmitAnswerResponse;
 import com.chalknboard.shared.domain.BusinessRuleException;
