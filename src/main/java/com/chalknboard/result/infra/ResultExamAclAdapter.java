@@ -32,7 +32,7 @@ class ResultExamAclAdapter implements ResultExamPort {
 
     @Override
     public void assertVisible(UUID examId) {
-        exams.statusForCurrentTenant(examId)
+        var unused = exams.statusForCurrentTenant(examId)
                 .orElseThrow(() -> new ResourceNotFoundException("Exam", examId));
     }
 }

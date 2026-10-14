@@ -162,7 +162,8 @@ public SessionApplicationService(SessionRepository sessionRepository, AnswerRepo
         UUID candidateId = principal.subjectId();
         UUID examId = principal.examId();
 
-        sessionStateStore.find(candidateId, examId)
+        // Guard: throw if no hot state exists (session expired or never started).
+        var unused = sessionStateStore.find(candidateId, examId)
                 .orElseThrow(() -> new BusinessRuleException("SESSION_NOT_FOUND"));
         ExamRunState examState = examStatePort.getCurrentState(examId);
 

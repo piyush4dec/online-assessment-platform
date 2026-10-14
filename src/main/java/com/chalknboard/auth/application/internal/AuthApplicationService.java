@@ -87,7 +87,8 @@ public class AuthApplicationService implements LoginUseCase, RefreshTokenUseCase
     public TokenPair refresh(String refreshTokenId) {
         RefreshTokenPayload payload = tokenStore.findRefresh(refreshTokenId)
                 .orElseThrow(() -> new BusinessRuleException("REFRESH_TOKEN_INVALID", "Refresh token is invalid"));
-        userRepository.findById(payload.userId())
+        // Validate the user is still active; result unused — throws if not found or inactive.
+        var unused = userRepository.findById(payload.userId())
                 .filter(User::isActive)
                 .orElseThrow(() -> new BusinessRuleException("REFRESH_TOKEN_INVALID", "Refresh token is invalid"));
         tokenStore.deleteRefresh(refreshTokenId);

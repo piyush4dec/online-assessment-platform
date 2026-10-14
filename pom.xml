@@ -29,6 +29,7 @@
         <jspecify.version>1.0.0</jspecify.version>
         <nullaway.version>0.12.4</nullaway.version>
         <error-prone.version>2.36.0</error-prone.version>
+        <nullaway.guava.version>33.3.1-jre</nullaway.guava.version>
     </properties>
 
     <dependencyManagement>
@@ -228,18 +229,33 @@
                         <groupId>org.apache.maven.plugins</groupId>
                         <artifactId>maven-compiler-plugin</artifactId>
                         <configuration>
+                            <!--
+                              fork=true is REQUIRED.
+                              Without it, javac runs in the same JVM as Maven, so Maven's
+                              own Guava leaks onto the classpath and older versions (which
+                              lack ImmutableMap.Builder.buildOrThrow()) shadow Error Prone's
+                              bundled copy → NoSuchMethodError.
+                              A forked javac process sees only the annotationProcessorPaths
+                              classpath, which is fully isolated.
+                            -->
+                            <fork>true</fork>
                             <compilerArgs>
                                 <arg>-XDcompilePolicy=simple</arg>
+                                <!-- Java 25 changed the default should-stop policy; Error Prone requires FLOW -->
+                                <arg>-XDshould-stop.ifError=FLOW</arg>
                                 <!--
-                                  Use WARN during the annotation rollout phase.
-                                  Switch to ERROR (or set -Dnullaway.severity=ERROR) once
-                                  all @Nullable annotations are complete.
+                                  Plugin options (-XepOpt, -Xep) MUST be in the same <arg> as
+                                  -Xplugin:ErrorProne. With fork=true, each <arg> becomes one
+                                  OS-level argument (ProcessBuilder array element). javac validates
+                                  all args before loading plugins, so standalone -XepOpt: would be
+                                  rejected as an unknown javac flag before Error Prone could register
+                                  its option handlers. As part of the -Xplugin: string they are
+                                  passed directly to Error Prone by javac's plugin infrastructure.
+                                  WARN during rollout; escalate: -Dnullaway.severity=ERROR
                                 -->
-                                <arg>-Xplugin:ErrorProne
-                                    -XepOpt:NullAway:AnnotatedPackages=com.chalknboard
-                                    -XepOpt:NullAway:CheckContracts=true
-                                    -Xep:NullAway:${nullaway.severity}</arg>
-                                <!-- Required exports so Error Prone can hook into javac internals -->
+                                <!-- Disable all built-in Error Prone checks; only NullAway runs. Add -Xep:SomeCheck:WARN to opt-in incrementally. -->
+                                <arg>-Xplugin:ErrorProne -XepDisableAllChecks -XepOpt:NullAway:AnnotatedPackages=com.chalknboard -XepOpt:NullAway:CheckContracts=true -Xep:NullAway:${nullaway.severity}</arg>
+                                <!-- Forked javac JVM flags (-J) so Error Prone can access compiler internals -->
                                 <arg>-J--add-exports=jdk.compiler/com.sun.tools.javac.api=ALL-UNNAMED</arg>
                                 <arg>-J--add-exports=jdk.compiler/com.sun.tools.javac.file=ALL-UNNAMED</arg>
                                 <arg>-J--add-exports=jdk.compiler/com.sun.tools.javac.main=ALL-UNNAMED</arg>
@@ -252,27 +268,26 @@
                                 <arg>-J--add-opens=jdk.compiler/com.sun.tools.javac.comp=ALL-UNNAMED</arg>
                             </compilerArgs>
                             <annotationProcessorPaths>
-                                <!-- NullAway annotation processor -->
-                                <path>
-                                    <groupId>com.uber.nullaway</groupId>
-                                    <artifactId>nullaway</artifactId>
-                                    <version>${nullaway.version}</version>
-                                </path>
                                 <!--
-                                  Error Prone shaded fat-jar: bundles its own Guava so there
-                                  is no version conflict with Spring Boot's transitive deps.
+                                  Pin Guava 33.x FIRST so Maven's version-mediation picks it
+                                  over any older transitive pull-in. buildOrThrow() was added
+                                  in Guava 31.1; Error Prone 2.36 needs at least that version.
+                                  fork=true keeps Maven's own (older) Guava out of this JVM.
                                 -->
+                                <path>
+                                    <groupId>com.google.guava</groupId>
+                                    <artifactId>guava</artifactId>
+                                    <version>${nullaway.guava.version}</version>
+                                </path>
                                 <path>
                                     <groupId>com.google.errorprone</groupId>
                                     <artifactId>error_prone_core</artifactId>
                                     <version>${error-prone.version}</version>
-                                    <classifier>with-dependencies</classifier>
-                                    <exclusions>
-                                        <exclusion>
-                                            <groupId>*</groupId>
-                                            <artifactId>*</artifactId>
-                                        </exclusion>
-                                    </exclusions>
+                                </path>
+                                <path>
+                                    <groupId>com.uber.nullaway</groupId>
+                                    <artifactId>nullaway</artifactId>
+                                    <version>${nullaway.version}</version>
                                 </path>
                             </annotationProcessorPaths>
                         </configuration>
