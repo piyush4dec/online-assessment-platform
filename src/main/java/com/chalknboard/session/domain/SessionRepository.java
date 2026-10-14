@@ -11,6 +11,9 @@ public interface SessionRepository {
 
     Optional<ExamSession> findById(UUID id);
 
+    /** The single row per (candidate, exam); empty when the candidate never started. */
+    Optional<ExamSession> findByCandidateAndExam(UUID candidateId, UUID examId);
+
     /** Every persisted session for the exam (a row only exists once a candidate has started). */
     List<ExamSession> findByExamId(UUID examId);
 

@@ -36,6 +36,7 @@ import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.mockito.ArgumentCaptor;
 import org.springframework.core.MethodParameter;
+import org.springframework.dao.DataIntegrityViolationException;
 import org.springframework.test.web.servlet.MockMvc;
 import org.springframework.test.web.servlet.setup.MockMvcBuilders;
 import org.springframework.web.bind.support.WebDataBinderFactory;
@@ -112,6 +113,17 @@ class SessionControllerTest {
         verify(start).start(command.capture());
         assertThat(command.getValue().ipAddress()).isEqualTo("127.0.0.1");
         assertThat(command.getValue().userAgent()).isEqualTo("JUnit");
+    }
+
+    @Test
+    void simultaneousDoubleStartSurfacesConflictInsteadOfInternalError() throws Exception {
+        when(start.start(any())).thenThrow(new DataIntegrityViolationException("duplicate key"));
+
+        mvc.perform(post("/api/v1/sessions/start")
+                        .contentType("application/json")
+                        .content("{\"inviteToken\":\"tok\",\"email\":\"a@b.com\",\"examId\":\"" + exam + "\"}"))
+                .andExpect(status().isConflict())
+                .andExpect(jsonPath("$.error.code").value("SESSION_ALREADY_STARTED"));
     }
 
     @Test

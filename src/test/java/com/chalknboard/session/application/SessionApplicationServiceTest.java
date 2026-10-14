@@ -130,12 +130,18 @@ class SessionApplicationServiceTest {
     }
 
     @Test
-    void startCachesTheQuestionIdsAndSubsequentReadsReuseThem() {
+    void repeatStartIsRejectedInsteadOfViolatingTheUniquenessBackstop() {
         service.start(command());
+
+        assertCode(() -> service.start(command()), "SESSION_ALREADY_STARTED");
+    }
+
+    @Test
+    void startCachesTheQuestionIdsAndSubsequentReadsReuseThem() {
+        UUID sessionId = service.start(command()).sessionId();
 
         assertThat(stateStore.findQuestionIds(exam)).containsExactly(q1, q2, q3);
 
-        UUID sessionId = service.start(command()).sessionId();
         service.status(sessionId, principal(sessionId));
 
         assertThat(questions.getAllActiveIdsCalls).isEqualTo(1);
@@ -450,6 +456,13 @@ class SessionApplicationServiceTest {
         @Override
         public Optional<ExamSession> findById(UUID id) {
             return Optional.ofNullable(byId.get(id));
+        }
+
+        @Override
+        public Optional<ExamSession> findByCandidateAndExam(UUID candidateId, UUID examId) {
+            return byId.values().stream()
+                    .filter(s -> s.getCandidateId().equals(candidateId) && s.getExamId().equals(examId))
+                    .findFirst();
         }
 
         @Override

@@ -37,6 +37,7 @@ public class GlobalExceptionHandler {
             Map.entry("TENANT_NOT_FOUND", HttpStatus.NOT_FOUND),
             Map.entry("RESOURCE_NOT_FOUND", HttpStatus.NOT_FOUND),
             Map.entry("DUPLICATE_CANDIDATE_EMAIL", HttpStatus.CONFLICT),
+            Map.entry("SESSION_ALREADY_STARTED", HttpStatus.CONFLICT),
             Map.entry("SUBDOMAIN_TAKEN", HttpStatus.CONFLICT),
             Map.entry("RATE_LIMIT_EXCEEDED", HttpStatus.TOO_MANY_REQUESTS));
 

@@ -99,6 +99,12 @@ public SessionApplicationService(SessionRepository sessionRepository, AnswerRepo
                 command.inviteToken(), command.email(), command.examId());
         UUID examId = candidate.examId();
         examStatePort.requireLive(examId);
+        // start is create-only (reconnect continues an existing session): a repeat start is a
+        // client error, not a 500 from the UNIQUE(exam_id, candidate_id) backstop below.
+        sessionRepository.findByCandidateAndExam(candidate.candidateId(), examId).ifPresent(existing -> {
+            throw new BusinessRuleException("SESSION_ALREADY_STARTED",
+                    "This candidate has already started this exam; reconnect to continue");
+        });
         SessionExamConfig config = examStatePort.getConfig(examId);
 
         // One-session enforcement: drop any stale hot state for this candidate/exam.

@@ -15,6 +15,7 @@ import com.chalknboard.session.application.VerifySessionCommand;
 import com.chalknboard.session.application.VerifySessionResponse;
 import com.chalknboard.session.application.VerifySessionUseCase;
 import com.chalknboard.shared.domain.AuthPrincipal;
+import com.chalknboard.shared.domain.BusinessRuleException;
 import com.chalknboard.shared.domain.UserRole;
 import com.chalknboard.shared.infra.RequiresRole;
 import jakarta.servlet.http.HttpServletRequest;
@@ -23,6 +24,7 @@ import jakarta.validation.constraints.NotBlank;
 import jakarta.validation.constraints.NotNull;
 import java.util.List;
 import java.util.UUID;
+import org.springframework.dao.DataIntegrityViolationException;
 import org.springframework.security.core.annotation.AuthenticationPrincipal;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PathVariable;
@@ -72,8 +74,15 @@ class SessionController {
 
     @PostMapping("/start")
     StartSessionResponse start(@Valid @RequestBody CredentialsRequest body, HttpServletRequest request) {
-        return start.start(new StartExamCommand(body.inviteToken(), body.email(), body.examId(),
-                request.getRemoteAddr(), request.getHeader("User-Agent")));
+        try {
+            return start.start(new StartExamCommand(body.inviteToken(), body.email(), body.examId(),
+                    request.getRemoteAddr(), request.getHeader("User-Agent")));
+        } catch (DataIntegrityViolationException duplicate) {
+            // Simultaneous double-start slipped past the service pre-check: the
+            // UNIQUE(exam_id, candidate_id) backstop fired. Same answer as the check.
+            throw new BusinessRuleException("SESSION_ALREADY_STARTED",
+                    "This candidate has already started this exam; reconnect to continue");
+        }
     }
 
     @PostMapping("/{sessionId}/answers")

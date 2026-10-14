@@ -30,6 +30,11 @@ class SessionJpaAdapter implements SessionRepository {
     }
 
     @Override
+    public Optional<ExamSession> findByCandidateAndExam(UUID candidateId, UUID examId) {
+        return jpa.findByCandidateIdAndExamId(candidateId, examId).map(SessionMapper::toDomain);
+    }
+
+    @Override
     public List<ExamSession> findByExamId(UUID examId) {
         return jpa.findByExamId(examId).stream().map(SessionMapper::toDomain).toList();
     }
