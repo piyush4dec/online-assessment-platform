@@ -31,7 +31,6 @@ class JwtAuthenticationFilterTest {
     @AfterEach
     void cleanup() {
         SecurityContextHolder.clearContext();
-        TenantContext.clear();
     }
 
     @Test
@@ -61,14 +60,14 @@ class JwtAuthenticationFilterTest {
         var principal = new AuthPrincipal(UUID.randomUUID(), UserRole.INSTITUTION_ADMIN,
                 institutionId, "jti-1", null, null);
         when(verifier.authenticate("good-token")).thenReturn(principal);
-        TenantContext.set(institutionId);
         var request = new MockHttpServletRequest("GET", "/api/v1/exams");
         request.addHeader("Authorization", "Bearer good-token");
         AuthPrincipal[] seen = new AuthPrincipal[1];
         FilterChain capturing = (req, res) ->
                 seen[0] = (AuthPrincipal) SecurityContextHolder.getContext().getAuthentication().getPrincipal();
 
-        filter.doFilter(request, new MockHttpServletResponse(), capturing);
+        TenantContext.runAs(institutionId,
+                () -> filter.doFilter(request, new MockHttpServletResponse(), capturing));
 
         assertThat(seen[0]).isEqualTo(principal);
     }
@@ -78,14 +77,14 @@ class JwtAuthenticationFilterTest {
         var principal = new AuthPrincipal(UUID.randomUUID(), UserRole.CANDIDATE,
                 institutionId, "jti-2", UUID.randomUUID(), UUID.randomUUID());
         when(verifier.authenticate("candidate-token")).thenReturn(principal);
-        TenantContext.set(institutionId);
         var request = new MockHttpServletRequest("POST", "/api/v1/sessions/x/answers");
         request.addHeader("Authorization", "Bearer candidate-token");
         String[] authorities = new String[1];
         FilterChain capturing = (req, res) -> authorities[0] = SecurityContextHolder.getContext()
                 .getAuthentication().getAuthorities().iterator().next().getAuthority();
 
-        filter.doFilter(request, new MockHttpServletResponse(), capturing);
+        TenantContext.runAs(institutionId,
+                () -> filter.doFilter(request, new MockHttpServletResponse(), capturing));
 
         assertThat(authorities[0]).isEqualTo("ROLE_CANDIDATE");
     }
@@ -109,12 +108,11 @@ class JwtAuthenticationFilterTest {
         var foreign = new AuthPrincipal(UUID.randomUUID(), UserRole.INSTITUTION_ADMIN,
                 UUID.randomUUID(), "jti-3", null, null);
         when(verifier.authenticate("foreign")).thenReturn(foreign);
-        TenantContext.set(institutionId);
         var request = new MockHttpServletRequest("GET", "/api/v1/exams");
         request.addHeader("Authorization", "Bearer foreign");
         var response = new MockHttpServletResponse();
 
-        filter.doFilter(request, response, chain);
+        TenantContext.runAs(institutionId, () -> filter.doFilter(request, response, chain));
 
         assertThat(response.getStatus()).isEqualTo(403);
         assertThat(response.getContentAsString()).contains("CROSS_TENANT_ACCESS");

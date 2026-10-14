@@ -9,7 +9,6 @@ import com.chalknboard.shared.domain.JobQueue.JobType;
 import com.chalknboard.shared.domain.TenantContext;
 import java.util.Map;
 import java.util.UUID;
-import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.Test;
 import org.mockito.ArgumentCaptor;
 import org.springframework.data.redis.connection.stream.MapRecord;
@@ -22,11 +21,6 @@ class RedisJobQueueTest {
     private final StreamOperations<String, Object, Object> streams = mock(StreamOperations.class);
     private final StringRedisTemplate redis = mock(StringRedisTemplate.class);
     private final RedisJobQueue queue = new RedisJobQueue(redis);
-
-    @AfterEach
-    void cleanup() {
-        TenantContext.clear();
-    }
 
     @Test
     void enqueuesToTheStreamOwnedByTheJobType() {
@@ -54,9 +48,8 @@ class RedisJobQueueTest {
     void addsTenantFromContextWhenPresent() {
         when(redis.opsForStream()).thenReturn((StreamOperations) streams);
         UUID tenant = UUID.randomUUID();
-        TenantContext.set(tenant);
 
-        queue.enqueue(JobType.SEND_PASSWORD_RESET, Map.of("userId", "u-1"));
+        TenantContext.runAs(tenant, () -> queue.enqueue(JobType.SEND_PASSWORD_RESET, Map.of("userId", "u-1")));
 
         assertThat(capturedRecord().getValue()).containsEntry("institutionId", tenant.toString());
     }
@@ -64,9 +57,9 @@ class RedisJobQueueTest {
     @Test
     void doesNotOverrideExplicitInstitutionId() {
         when(redis.opsForStream()).thenReturn((StreamOperations) streams);
-        TenantContext.set(UUID.randomUUID());
 
-        queue.enqueue(JobType.SEND_PASSWORD_RESET, Map.of("institutionId", "explicit"));
+        TenantContext.runAs(UUID.randomUUID(),
+                () -> queue.enqueue(JobType.SEND_PASSWORD_RESET, Map.of("institutionId", "explicit")));
 
         assertThat(capturedRecord().getValue()).containsEntry("institutionId", "explicit");
     }

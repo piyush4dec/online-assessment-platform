@@ -31,6 +31,7 @@ import com.chalknboard.shared.domain.JobQueue;
 import com.chalknboard.shared.domain.JobQueue.JobType;
 import com.chalknboard.shared.domain.ResourceNotFoundException;
 import com.chalknboard.shared.domain.TenantContext;
+import com.chalknboard.testsupport.TenantScope;
 import java.math.BigDecimal;
 import java.time.Clock;
 import java.time.Duration;
@@ -43,9 +44,9 @@ import java.util.List;
 import java.util.Map;
 import java.util.Optional;
 import java.util.UUID;
-import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
+import org.junit.jupiter.api.extension.RegisterExtension;
 
 class ExamApplicationServiceTest {
 
@@ -53,6 +54,9 @@ class ExamApplicationServiceTest {
 
     private final UUID institution = UUID.randomUUID();
     private final UUID admin = UUID.randomUUID();
+
+    @RegisterExtension
+    TenantScope tenantScope = new TenantScope(() -> institution);
     private final InMemoryExams exams = new InMemoryExams();
     private final InMemoryState state = new InMemoryState();
     private final JobQueue jobs = mock(JobQueue.class);
@@ -65,12 +69,6 @@ class ExamApplicationServiceTest {
     void setUp() {
         service = new ExamApplicationService(exams, state, jobs,
                 new AppClock(Clock.fixed(NOW, ZoneOffset.UTC)), questions, candidates, sessions);
-        TenantContext.set(institution);
-    }
-
-    @AfterEach
-    void tearDown() {
-        TenantContext.clear();
     }
 
     @Test
@@ -138,11 +136,12 @@ class ExamApplicationServiceTest {
     @Test
     void crossTenantAccessLooksLikeNotFound() {
         UUID id = publishableExam();
-        TenantContext.set(UUID.randomUUID());
 
-        assertThatThrownBy(() -> service.get(id)).isInstanceOf(ResourceNotFoundException.class);
-        assertThatThrownBy(() -> service.publish(id)).isInstanceOf(ResourceNotFoundException.class);
-        assertThatThrownBy(() -> service.archive(id)).isInstanceOf(ResourceNotFoundException.class);
+        TenantContext.runAs(UUID.randomUUID(), () -> {
+            assertThatThrownBy(() -> service.get(id)).isInstanceOf(ResourceNotFoundException.class);
+            assertThatThrownBy(() -> service.publish(id)).isInstanceOf(ResourceNotFoundException.class);
+            assertThatThrownBy(() -> service.archive(id)).isInstanceOf(ResourceNotFoundException.class);
+        });
     }
 
     @Test

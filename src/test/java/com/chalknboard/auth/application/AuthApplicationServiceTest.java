@@ -24,6 +24,7 @@ import com.chalknboard.shared.domain.JobQueue;
 import com.chalknboard.shared.domain.ResourceNotFoundException;
 import com.chalknboard.shared.domain.TenantContext;
 import com.chalknboard.shared.domain.UserRole;
+import com.chalknboard.testsupport.TenantScope;
 import java.time.Clock;
 import java.time.Duration;
 import java.time.Instant;
@@ -32,9 +33,9 @@ import java.util.HashMap;
 import java.util.Map;
 import java.util.Optional;
 import java.util.UUID;
-import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
+import org.junit.jupiter.api.extension.RegisterExtension;
 import org.mockito.ArgumentCaptor;
 
 class AuthApplicationServiceTest {
@@ -43,6 +44,9 @@ class AuthApplicationServiceTest {
     private static final String PASSWORD = "correct-horse";
 
     private final UUID institution = UUID.randomUUID();
+
+    @RegisterExtension
+    TenantScope tenantScope = new TenantScope(() -> institution);
     private final InMemoryUsers users = new InMemoryUsers();
     private final InMemoryResets resets = new InMemoryResets();
     private final InMemoryRefreshTokens refreshTokens = new InMemoryRefreshTokens();
@@ -55,14 +59,8 @@ class AuthApplicationServiceTest {
     void setUp() {
         service = new AuthApplicationService(users, resets, jwtPort, refreshTokens, jobQueue,
                 new AppClock(Clock.fixed(NOW, ZoneOffset.UTC)));
-        TenantContext.set(institution);
         when(jwtPort.issueAdminToken(any(), any(), any())).thenReturn("access-jwt");
         admin = users.add(User.register(institution, "admin@sx.edu", PASSWORD, UserRole.INSTITUTION_ADMIN, NOW));
-    }
-
-    @AfterEach
-    void tearDown() {
-        TenantContext.clear();
     }
 
     @Test
@@ -105,9 +103,8 @@ class AuthApplicationServiceTest {
 
     @Test
     void userFromAnotherInstitutionCannotLogin() {
-        TenantContext.set(UUID.randomUUID());
-
-        assertInvalidCredentials(() -> service.login(new LoginCommand("admin@sx.edu", PASSWORD)));
+        TenantContext.runAs(UUID.randomUUID(), () -> assertInvalidCredentials(
+                () -> service.login(new LoginCommand("admin@sx.edu", PASSWORD))));
     }
 
     @Test
@@ -248,10 +245,10 @@ class AuthApplicationServiceTest {
     void resetTokenForUserOfAnotherInstitutionIsNotFound() {
         service.request(new PasswordResetCommand("admin@sx.edu"));
         String raw = capturedRawToken();
-        TenantContext.set(UUID.randomUUID());
 
-        assertThatThrownBy(() -> service.confirm(new PasswordResetConfirmCommand(raw, "brand-new-pass")))
-                .isInstanceOf(ResourceNotFoundException.class);
+        TenantContext.runAs(UUID.randomUUID(), () -> assertThatThrownBy(
+                        () -> service.confirm(new PasswordResetConfirmCommand(raw, "brand-new-pass")))
+                .isInstanceOf(ResourceNotFoundException.class));
     }
 
     private void assertInvalidCredentials(Runnable action) {

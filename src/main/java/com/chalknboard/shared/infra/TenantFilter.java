@@ -49,12 +49,12 @@ public class TenantFilter extends OncePerRequestFilter {
             return;
         }
 
-        TenantContext.set(institutionId.get());
+        // Scoped binding covers the rest of the chain on this thread (filters, MVC,
+        // services); it ends when runAs returns, so no explicit clear is needed or possible.
         MDC.put("tenantId", institutionId.get().toString());
         try {
-            chain.doFilter(request, response);
+            TenantContext.runAs(institutionId.get(), () -> chain.doFilter(request, response));
         } finally {
-            TenantContext.clear();
             MDC.remove("tenantId");
         }
     }

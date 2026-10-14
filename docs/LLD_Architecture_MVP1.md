@@ -161,7 +161,7 @@ com.chalknboard/
 │
 ├── shared/
 │   ├── domain/
-│   │   ├── TenantContext.java          ← ThreadLocal tenant ID holder
+│   │   ├── TenantContext.java          ← ScopedValue tenant ID holder
 │   │   ├── AppClock.java               ← Injectable clock (testable)
 │   │   ├── JobQueue.java               ← Outbound port (async job enqueue)
 │   │   ├── BusinessRuleException.java
@@ -434,20 +434,19 @@ com.chalknboard/
 ```java
 // Pure Java — no Spring annotations
 public final class TenantContext {
-    private static final ThreadLocal<UUID> CURRENT = new ThreadLocal<>();
+    private static final ScopedValue<UUID> CURRENT = ScopedValue.newInstance();
 
-    public static void  set(UUID id)  { CURRENT.set(id); }
-    public static UUID  get()         { return CURRENT.get(); }
+    public static void  runAs(UUID id, ScopedAction action) { ... }  // binds for the extent of action
+    public static <T> T callAs(UUID id, Callable<T> action) { ... }  // variant with a return value
+    public static UUID  get()         { return CURRENT.isBound() ? CURRENT.get() : null; }
     public static UUID  require() {
-        UUID id = CURRENT.get();
-        if (id == null) throw new IllegalStateException("TenantContext not set on this thread");
-        return id;
+        if (!CURRENT.isBound()) throw new IllegalStateException("TenantContext not set for this scope");
+        return CURRENT.get();
     }
-    public static void  clear()       { CURRENT.remove(); }
 }
 ```
 
-`ThreadLocal` is safe with Java 25 Virtual Threads — one vthread per request. `TenantFilter` (infra) sets it; the `finally` block clears it.
+`ScopedValue` is built for Java 25 Virtual Threads — one vthread per request. `TenantFilter` (infra) binds it around the rest of the chain; the binding ends when the scope exits, so there is no `set`/`clear` to forget and nothing leaks into the next request. MDC (`tenantId`) stays ThreadLocal-based and is managed alongside the binding.
 
 ### 3.2 `AppClock.java` — `shared/domain/`
 
@@ -521,7 +520,7 @@ Request
   ▼ Order 1 — TenantFilter (shared/infra)
   Reads Host header → extracts subdomain
   Calls TenantLookupService (RedisTenantCache → InstitutionJpaAdapter fallback)
-  TenantContext.set(institutionId)
+  Binds the tenant for the rest of the chain (TenantContext.runAs — scope ends on exit)
   MDC.put("tenantId", ...)
   → 404 immediately if subdomain unknown
   │

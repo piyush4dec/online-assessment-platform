@@ -14,7 +14,6 @@ import com.chalknboard.shared.domain.TenantResolver;
 import jakarta.servlet.FilterChain;
 import java.util.Optional;
 import java.util.UUID;
-import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.Test;
 import org.springframework.mock.web.MockHttpServletRequest;
 import org.springframework.mock.web.MockHttpServletResponse;
@@ -25,11 +24,6 @@ class TenantFilterTest {
     private final TenantResolver resolver = mock(TenantResolver.class);
     private final FilterChain chain = mock(FilterChain.class);
     private final TenantFilter filter = new TenantFilter(resolver, "chalknboard.com");
-
-    @AfterEach
-    void cleanup() {
-        TenantContext.clear();
-    }
 
     @Test
     void resolvesInstitutionFromSubdomainAndSetsContextDuringChain() throws Exception {

@@ -20,7 +20,6 @@ import java.util.List;
 import java.util.Map;
 import java.util.Optional;
 import java.util.UUID;
-import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 
@@ -36,17 +35,28 @@ class CandidateApplicationServiceTest {
     @BeforeEach
     void setUp() {
         service = new CandidateApplicationService(repo, new AppClock(Clock.fixed(NOW, ZoneOffset.UTC)));
-        TenantContext.set(tenant);
     }
 
-    @AfterEach
-    void tearDown() {
-        TenantContext.clear();
+    /** Bound helpers: register/upload/remove/list require a tenant; the query methods below do not. */
+    private CandidateResponse registerAsTenant(UUID examId, AddCandidateCommand command) {
+        return TenantContext.callAs(tenant, () -> service.register(examId, command));
+    }
+
+    private CsvUploadResult uploadAsTenant(UUID examId, List<AddCandidateCommand> commands) {
+        return TenantContext.callAs(tenant, () -> service.upload(examId, commands));
+    }
+
+    private void removeAsTenant(UUID examId, UUID candidateId) {
+        TenantContext.runAs(tenant, () -> service.remove(examId, candidateId));
+    }
+
+    private List<CandidateResponse> listAsTenant(UUID examId) {
+        return TenantContext.callAs(tenant, () -> service.list(examId));
     }
 
     @Test
     void registerAddsCandidateScopedToTenant() {
-        CandidateResponse response = service.register(exam, command("Asha", "Rao", "asha@example.com"));
+        CandidateResponse response = registerAsTenant(exam, command("Asha", "Rao", "asha@example.com"));
 
         assertThat(response.id()).isNotNull();
         assertThat(response.firstName()).isEqualTo("Asha");
@@ -58,26 +68,26 @@ class CandidateApplicationServiceTest {
 
     @Test
     void duplicateEmailForSameExamIsRejected() {
-        service.register(exam, command("Asha", "Rao", "asha@example.com"));
+        registerAsTenant(exam, command("Asha", "Rao", "asha@example.com"));
 
-        assertCode(() -> service.register(exam, command("Asha", "Again", "ASHA@example.com")),
+        assertCode(() -> registerAsTenant(exam, command("Asha", "Again", "ASHA@example.com")),
                 "DUPLICATE_CANDIDATE_EMAIL");
     }
 
     @Test
     void sameEmailInAnotherExamIsAllowed() {
-        service.register(exam, command("Asha", "Rao", "asha@example.com"));
+        registerAsTenant(exam, command("Asha", "Rao", "asha@example.com"));
 
-        CandidateResponse other = service.register(UUID.randomUUID(), command("Asha", "Rao", "asha@example.com"));
+        CandidateResponse other = registerAsTenant(UUID.randomUUID(), command("Asha", "Rao", "asha@example.com"));
 
         assertThat(other.id()).isNotNull();
     }
 
     @Test
     void uploadSkipsDuplicatesAndReportsInvalidRows() {
-        service.register(exam, command("Asha", "Rao", "asha@example.com"));
+        registerAsTenant(exam, command("Asha", "Rao", "asha@example.com"));
 
-        CsvUploadResult result = service.upload(exam, List.of(
+        CsvUploadResult result = uploadAsTenant(exam, List.of(
                 command("Asha", "Rao", "asha@example.com"),
                 command("Bad", "Email", "not-an-email"),
                 command("Bilal", "Khan", "bilal@example.com")));
@@ -89,7 +99,7 @@ class CandidateApplicationServiceTest {
 
     @Test
     void uploadSkipsDuplicatesWithinTheSameFile() {
-        CsvUploadResult result = service.upload(exam, List.of(
+        CsvUploadResult result = uploadAsTenant(exam, List.of(
                 command("Asha", "Rao", "asha@example.com"),
                 command("Asha", "Rao", "asha@example.com")));
 
@@ -100,54 +110,51 @@ class CandidateApplicationServiceTest {
 
     @Test
     void removeMarksCandidateRemoved() {
-        UUID id = service.register(exam, command("Asha", "Rao", "asha@example.com")).id();
+        UUID id = registerAsTenant(exam, command("Asha", "Rao", "asha@example.com")).id();
 
-        service.remove(exam, id);
+        removeAsTenant(exam, id);
 
         assertThat(repo.byId.get(id).getStatus()).isEqualTo(CandidateStatus.REMOVED);
     }
 
     @Test
     void removingUnknownCandidateIsNotFound() {
-        assertThatThrownBy(() -> service.remove(exam, UUID.randomUUID()))
+        assertThatThrownBy(() -> removeAsTenant(exam, UUID.randomUUID()))
                 .isInstanceOf(ResourceNotFoundException.class);
     }
 
     @Test
     void candidateFromAnotherExamIsNotFound() {
-        UUID id = service.register(exam, command("Asha", "Rao", "asha@example.com")).id();
+        UUID id = registerAsTenant(exam, command("Asha", "Rao", "asha@example.com")).id();
 
-        assertThatThrownBy(() -> service.remove(UUID.randomUUID(), id))
+        assertThatThrownBy(() -> removeAsTenant(UUID.randomUUID(), id))
                 .isInstanceOf(ResourceNotFoundException.class);
     }
 
     @Test
     void candidateOwnedByAnotherTenantIsNotFound() {
-        UUID id = service.register(exam, command("Asha", "Rao", "asha@example.com")).id();
-        TenantContext.set(UUID.randomUUID());
+        UUID id = registerAsTenant(exam, command("Asha", "Rao", "asha@example.com")).id();
 
-        assertThatThrownBy(() -> service.remove(exam, id))
+        assertThatThrownBy(() -> TenantContext.runAs(UUID.randomUUID(), () -> service.remove(exam, id)))
                 .isInstanceOf(ResourceNotFoundException.class);
     }
 
     @Test
     void listIsScopedToTenant() {
-        service.register(exam, command("Asha", "Rao", "asha@example.com"));
-        TenantContext.set(UUID.randomUUID());
+        registerAsTenant(exam, command("Asha", "Rao", "asha@example.com"));
 
-        service.register(exam, command("Other", "Tenant", "other@example.com"));
+        TenantContext.callAs(UUID.randomUUID(), () ->
+                service.register(exam, command("Other", "Tenant", "other@example.com")));
 
-        TenantContext.set(tenant);
-        assertThat(service.list(exam)).extracting(CandidateResponse::firstName).containsExactly("Asha");
+        assertThat(listAsTenant(exam)).extracting(CandidateResponse::firstName).containsExactly("Asha");
     }
 
     @Test
     void verifyAndGetReturnsCandidateWhenTokenAndEmailMatch() {
-        UUID id = service.register(exam, command("Asha", "Rao", "asha@example.com")).id();
+        UUID id = registerAsTenant(exam, command("Asha", "Rao", "asha@example.com")).id();
         ExamCandidate candidate = repo.byId.get(id);
         candidate.assignToken(com.chalknboard.candidate.domain.InviteToken.of("tok-123"));
         repo.save(candidate);
-        TenantContext.clear();
 
         ExamCandidate verified = service.verifyAndGet("tok-123", "asha@example.com", exam);
 
@@ -156,27 +163,24 @@ class CandidateApplicationServiceTest {
 
     @Test
     void verifyAndGetRejectsWrongEmail() {
-        UUID id = service.register(exam, command("Asha", "Rao", "asha@example.com")).id();
+        UUID id = registerAsTenant(exam, command("Asha", "Rao", "asha@example.com")).id();
         ExamCandidate candidate = repo.byId.get(id);
         candidate.assignToken(com.chalknboard.candidate.domain.InviteToken.of("tok-123"));
         repo.save(candidate);
-        TenantContext.clear();
 
         assertCode(() -> service.verifyAndGet("tok-123", "someone@else.com", exam), "EMAIL_MISMATCH");
     }
 
     @Test
     void verifyAndGetRejectsUnknownToken() {
-        TenantContext.clear();
 
         assertCode(() -> service.verifyAndGet("nope", "asha@example.com", exam), "INVALID_INVITE_TOKEN");
     }
 
     @Test
     void pendingInvitationsAssignsTokensAndSkipsAlreadyInvited() {
-        UUID first = service.register(exam, command("Asha", "Rao", "asha@example.com")).id();
-        UUID second = service.register(exam, command("Bilal", "Khan", "bilal@example.com")).id();
-        TenantContext.clear();
+        UUID first = registerAsTenant(exam, command("Asha", "Rao", "asha@example.com")).id();
+        UUID second = registerAsTenant(exam, command("Bilal", "Khan", "bilal@example.com")).id();
 
         var firstBatch = service.pendingInvitations(exam);
         assertThat(firstBatch).hasSize(2);
@@ -195,10 +199,9 @@ class CandidateApplicationServiceTest {
 
     @Test
     void registeredCandidatesExcludesRemovedAndCarriesDetails() {
-        UUID kept = service.register(exam, command("Asha", "Rao", "asha@example.com")).id();
-        UUID removed = service.register(exam, command("Bilal", "Khan", "bilal@example.com")).id();
-        service.remove(exam, removed);
-        TenantContext.clear();
+        UUID kept = registerAsTenant(exam, command("Asha", "Rao", "asha@example.com")).id();
+        UUID removed = registerAsTenant(exam, command("Bilal", "Khan", "bilal@example.com")).id();
+        removeAsTenant(exam, removed);
 
         var registered = service.registeredCandidates(exam);
 
@@ -210,8 +213,7 @@ class CandidateApplicationServiceTest {
 
     @Test
     void markInviteSentStampsTheInvitation() {
-        UUID id = service.register(exam, command("Asha", "Rao", "asha@example.com")).id();
-        TenantContext.clear();
+        UUID id = registerAsTenant(exam, command("Asha", "Rao", "asha@example.com")).id();
 
         service.markInviteSent(id);
 
@@ -226,11 +228,10 @@ class CandidateApplicationServiceTest {
 
     @Test
     void rosterExcludesRemovedCandidatesAndCarriesDisplayFields() {
-        UUID kept = service.register(exam,
+        UUID kept = registerAsTenant(exam,
                 new AddCandidateCommand("Asha", "Rao", "asha@example.com", "R-1", "A")).id();
-        UUID removed = service.register(exam, command("Bilal", "Khan", "bilal@example.com")).id();
-        service.remove(exam, removed);
-        TenantContext.clear();
+        UUID removed = registerAsTenant(exam, command("Bilal", "Khan", "bilal@example.com")).id();
+        removeAsTenant(exam, removed);
 
         var roster = service.roster(exam);
 

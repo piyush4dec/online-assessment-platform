@@ -10,6 +10,7 @@ import com.chalknboard.shared.domain.BusinessRuleException;
 import com.chalknboard.shared.domain.QuestionType;
 import com.chalknboard.shared.domain.ResourceNotFoundException;
 import com.chalknboard.shared.domain.TenantContext;
+import com.chalknboard.testsupport.TenantScope;
 import java.math.BigDecimal;
 import java.util.ArrayList;
 import java.util.HashMap;
@@ -17,14 +18,17 @@ import java.util.List;
 import java.util.Map;
 import java.util.Optional;
 import java.util.UUID;
-import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
+import org.junit.jupiter.api.extension.RegisterExtension;
 
 class QuestionApplicationServiceTest {
 
     private final UUID tenant = UUID.randomUUID();
     private final UUID exam = UUID.randomUUID();
+
+    @RegisterExtension
+    TenantScope tenantScope = new TenantScope(() -> tenant);
     private final InMemoryQuestions repo = new InMemoryQuestions();
     private final Map<UUID, String> examStatus = new HashMap<>();
     private QuestionApplicationService service;
@@ -32,13 +36,7 @@ class QuestionApplicationServiceTest {
     @BeforeEach
     void setUp() {
         service = new QuestionApplicationService(repo, examId -> Optional.ofNullable(examStatus.get(examId)));
-        TenantContext.set(tenant);
         examStatus.put(exam, "DRAFT");
-    }
-
-    @AfterEach
-    void tearDown() {
-        TenantContext.clear();
     }
 
     @Test
@@ -188,10 +186,12 @@ class QuestionApplicationServiceTest {
     @Test
     void questionsAreScopedToTenant() {
         service.add(exam, single("Mine"));
-        TenantContext.set(UUID.randomUUID());
-        examStatus.put(exam, "DRAFT");
 
-        assertThat(service.getAllActiveIds(exam)).hasSize(1);
+        TenantContext.runAs(UUID.randomUUID(), () -> {
+            examStatus.put(exam, "DRAFT");
+
+            assertThat(service.getAllActiveIds(exam)).hasSize(1);
+        });
         assertThat(repo.all().get(0).getInstitutionId()).isEqualTo(tenant);
     }
 
