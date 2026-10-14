@@ -3,12 +3,14 @@ package com.chalknboard.exam.domain.model;
 import com.chalknboard.shared.domain.BusinessRuleException;
 import com.chalknboard.shared.domain.TimerMode;
 import java.math.BigDecimal;
+import org.jspecify.annotations.Nullable;
 
 /** Immutable exam settings. Validated on construction, so an invalid config cannot exist. */
 public record ExamConfig(
         int umbrellaDurationSecs,
         int defaultQuestionSecs,
-        BigDecimal marksPerCorrect,
+        /** Validated non-null after compact constructor runs. */
+        @Nullable BigDecimal marksPerCorrect,
         boolean showScoreToCandidate,
         boolean showCorrectAnswers,
         boolean randomizeQuestions,
@@ -19,7 +21,8 @@ public record ExamConfig(
         int disconnectTimeoutSecs,
         boolean sendReminder,
         boolean showAnswerFeedback,
-        TimerMode timerMode
+        /** Defaults to {@link TimerMode#QUESTION} when {@code null} is passed. */
+        @Nullable TimerMode timerMode
 ) {
 
     static final int MIN_UMBRELLA_SECS = 300;

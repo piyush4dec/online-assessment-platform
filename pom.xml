@@ -25,6 +25,10 @@
         <testcontainers.version>1.21.4</testcontainers.version>
         <jacoco.version>0.8.13</jacoco.version>
         <modulith.version>2.0.6</modulith.version>
+        <!-- Null safety -->
+        <jspecify.version>1.0.0</jspecify.version>
+        <nullaway.version>0.12.4</nullaway.version>
+        <error-prone.version>2.36.0</error-prone.version>
     </properties>
 
     <dependencyManagement>
@@ -126,6 +130,13 @@
             <scope>runtime</scope>
         </dependency>
 
+        <!-- Null safety: JSpecify annotations (compile + runtime, zero overhead) -->
+        <dependency>
+            <groupId>org.jspecify</groupId>
+            <artifactId>jspecify</artifactId>
+            <version>${jspecify.version}</version>
+        </dependency>
+
         <!-- Tests -->
         <dependency>
             <groupId>org.springframework.boot</groupId>
@@ -176,6 +187,7 @@
                 <groupId>org.springframework.boot</groupId>
                 <artifactId>spring-boot-maven-plugin</artifactId>
             </plugin>
+
             <plugin>
                 <groupId>org.jacoco</groupId>
                 <artifactId>jacoco-maven-plugin</artifactId>
@@ -197,4 +209,80 @@
             </plugin>
         </plugins>
     </build>
+
+    <profiles>
+        <!--
+          NullAway profile: run with -Pnullaway (or set MAVEN_NULLAWAY=true in CI).
+          Kept separate so the standard Docker build stays fast — JSpecify annotations
+          are always compiled in; only the Error Prone checker is gated behind this flag.
+
+          Usage:
+            mvn compile -Pnullaway            # warnings only (current state)
+            mvn compile -Pnullaway -Dnullaway.severity=ERROR  # gate on errors
+        -->
+        <profile>
+            <id>nullaway</id>
+            <build>
+                <plugins>
+                    <plugin>
+                        <groupId>org.apache.maven.plugins</groupId>
+                        <artifactId>maven-compiler-plugin</artifactId>
+                        <configuration>
+                            <compilerArgs>
+                                <arg>-XDcompilePolicy=simple</arg>
+                                <!--
+                                  Use WARN during the annotation rollout phase.
+                                  Switch to ERROR (or set -Dnullaway.severity=ERROR) once
+                                  all @Nullable annotations are complete.
+                                -->
+                                <arg>-Xplugin:ErrorProne
+                                    -XepOpt:NullAway:AnnotatedPackages=com.chalknboard
+                                    -XepOpt:NullAway:CheckContracts=true
+                                    -Xep:NullAway:${nullaway.severity}</arg>
+                                <!-- Required exports so Error Prone can hook into javac internals -->
+                                <arg>-J--add-exports=jdk.compiler/com.sun.tools.javac.api=ALL-UNNAMED</arg>
+                                <arg>-J--add-exports=jdk.compiler/com.sun.tools.javac.file=ALL-UNNAMED</arg>
+                                <arg>-J--add-exports=jdk.compiler/com.sun.tools.javac.main=ALL-UNNAMED</arg>
+                                <arg>-J--add-exports=jdk.compiler/com.sun.tools.javac.model=ALL-UNNAMED</arg>
+                                <arg>-J--add-exports=jdk.compiler/com.sun.tools.javac.parser=ALL-UNNAMED</arg>
+                                <arg>-J--add-exports=jdk.compiler/com.sun.tools.javac.processing=ALL-UNNAMED</arg>
+                                <arg>-J--add-exports=jdk.compiler/com.sun.tools.javac.tree=ALL-UNNAMED</arg>
+                                <arg>-J--add-exports=jdk.compiler/com.sun.tools.javac.util=ALL-UNNAMED</arg>
+                                <arg>-J--add-opens=jdk.compiler/com.sun.tools.javac.code=ALL-UNNAMED</arg>
+                                <arg>-J--add-opens=jdk.compiler/com.sun.tools.javac.comp=ALL-UNNAMED</arg>
+                            </compilerArgs>
+                            <annotationProcessorPaths>
+                                <!-- NullAway annotation processor -->
+                                <path>
+                                    <groupId>com.uber.nullaway</groupId>
+                                    <artifactId>nullaway</artifactId>
+                                    <version>${nullaway.version}</version>
+                                </path>
+                                <!--
+                                  Error Prone shaded fat-jar: bundles its own Guava so there
+                                  is no version conflict with Spring Boot's transitive deps.
+                                -->
+                                <path>
+                                    <groupId>com.google.errorprone</groupId>
+                                    <artifactId>error_prone_core</artifactId>
+                                    <version>${error-prone.version}</version>
+                                    <classifier>with-dependencies</classifier>
+                                    <exclusions>
+                                        <exclusion>
+                                            <groupId>*</groupId>
+                                            <artifactId>*</artifactId>
+                                        </exclusion>
+                                    </exclusions>
+                                </path>
+                            </annotationProcessorPaths>
+                        </configuration>
+                    </plugin>
+                </plugins>
+            </build>
+            <properties>
+                <!-- Override with -Dnullaway.severity=ERROR to make violations fail the build -->
+                <nullaway.severity>WARN</nullaway.severity>
+            </properties>
+        </profile>
+    </profiles>
 </project>

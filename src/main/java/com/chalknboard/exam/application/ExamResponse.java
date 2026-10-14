@@ -4,18 +4,19 @@ import com.chalknboard.exam.domain.model.Exam;
 import com.chalknboard.exam.domain.model.ExamConfig;
 import java.time.Instant;
 import java.util.UUID;
+import org.jspecify.annotations.Nullable;
 
 public record ExamResponse(
         UUID id,
         String name,
         String examType,
         String status,
-        String instructions,
-        Instant windowStartAt,
-        Instant windowEndAt,
+        @Nullable String instructions,
+        @Nullable Instant windowStartAt,
+        @Nullable Instant windowEndAt,
         ExamConfig config,
-        Integer questionCount,
-        Integer candidateCount
+        @Nullable Integer questionCount,
+        @Nullable Integer candidateCount
 ) {
 
     public static ExamResponse from(Exam exam) {

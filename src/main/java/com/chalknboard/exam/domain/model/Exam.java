@@ -6,6 +6,7 @@ import java.util.Map;
 import java.util.Objects;
 import java.util.Set;
 import java.util.UUID;
+import org.jspecify.annotations.Nullable;
 import org.jsoup.Jsoup;
 import org.jsoup.safety.Safelist;
 
@@ -155,7 +156,7 @@ public class Exam {
         return examType;
     }
 
-    public String getInstructions() {
+    public @Nullable String getInstructions() {
         return instructions;
     }
 
@@ -163,7 +164,7 @@ public class Exam {
         return status;
     }
 
-    public ExamWindow getWindow() {
+    public @Nullable ExamWindow getWindow() {
         return window;
     }
 

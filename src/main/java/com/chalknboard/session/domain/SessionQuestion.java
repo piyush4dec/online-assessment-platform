@@ -3,6 +3,7 @@ package com.chalknboard.session.domain;
 import com.chalknboard.shared.domain.QuestionType;
 import java.util.List;
 import java.util.UUID;
+import org.jspecify.annotations.Nullable;
 
 /** Candidate-safe question view. Like the question context's own view, it never carries an answer key. */
 public record SessionQuestion(
@@ -11,7 +12,8 @@ public record SessionQuestion(
         int total,
         String text,
         QuestionType type,
-        Integer timeLimitSecs,
+        /** {@code null} when the exam config provides no per-question limit. */
+        @Nullable Integer timeLimitSecs,
         List<Option> options
 ) {
 
