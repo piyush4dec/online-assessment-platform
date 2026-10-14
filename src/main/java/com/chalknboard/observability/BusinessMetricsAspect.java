@@ -31,45 +31,45 @@ public class BusinessMetricsAspect {
 
     // ── Exam lifecycle ───────────────────────────────────────────
 
-    @AfterReturning("execution(* com.chalknboard.exam.application.ExamApplicationService.create(..))")
+    @AfterReturning("execution(* com.chalknboard.exam.application.internal.ExamApplicationService.create(..))")
     public void examCreated() {
         metrics.examCreated();
     }
 
-    @AfterReturning("execution(* com.chalknboard.exam.application.ExamApplicationService.publish(..))")
+    @AfterReturning("execution(* com.chalknboard.exam.application.internal.ExamApplicationService.publish(..))")
     public void examPublished() {
         metrics.examPublished();
     }
 
-    @AfterReturning("execution(* com.chalknboard.exam.application.ExamApplicationService.pause(..))")
+    @AfterReturning("execution(* com.chalknboard.exam.application.internal.ExamApplicationService.pause(..))")
     public void examPaused() {
         metrics.examPaused();
     }
 
-    @AfterReturning("execution(* com.chalknboard.exam.application.ExamApplicationService.resume(..))")
+    @AfterReturning("execution(* com.chalknboard.exam.application.internal.ExamApplicationService.resume(..))")
     public void examResumed() {
         metrics.examResumed();
     }
 
-    @AfterReturning("execution(* com.chalknboard.exam.application.ExamApplicationService.forceClose(..))")
+    @AfterReturning("execution(* com.chalknboard.exam.application.internal.ExamApplicationService.forceClose(..))")
     public void examForceClosed() {
         metrics.examForceClosed();
     }
 
-    @AfterReturning("execution(* com.chalknboard.exam.application.ExamApplicationService.archive(..))")
+    @AfterReturning("execution(* com.chalknboard.exam.application.internal.ExamApplicationService.archive(..))")
     public void examArchived() {
         metrics.examArchived();
     }
 
     // ── Candidate sessions ───────────────────────────────────────
 
-    @AfterReturning("execution(* com.chalknboard.session.application.SessionApplicationService.start(..))")
+    @AfterReturning("execution(* com.chalknboard.session.application.internal.SessionApplicationService.start(..))")
     public void sessionStarted() {
         metrics.sessionStarted();
     }
 
     @AfterReturning(
-            pointcut = "execution(* com.chalknboard.session.application.SessionApplicationService.submit(..))",
+            pointcut = "execution(* com.chalknboard.session.application.internal.SessionApplicationService.submit(..))",
             returning = "response")
     public void answerSubmitted(SubmitAnswerResponse response) {
         if (response.submitted()) {
@@ -79,12 +79,12 @@ public class BusinessMetricsAspect {
         }
     }
 
-    @AfterReturning("execution(* com.chalknboard.session.application.SessionApplicationService.reconnect(..))")
+    @AfterReturning("execution(* com.chalknboard.session.application.internal.SessionApplicationService.reconnect(..))")
     public void sessionReconnected() {
         metrics.sessionReconnected();
     }
 
-    @AfterReturning("execution(* com.chalknboard.session.application.SessionApplicationService.approve(..))")
+    @AfterReturning("execution(* com.chalknboard.session.application.internal.SessionApplicationService.approve(..))")
     public void recoveryApproved() {
         metrics.recoveryApproved();
     }
@@ -92,7 +92,7 @@ public class BusinessMetricsAspect {
     // ── Auth ─────────────────────────────────────────────────────
 
     @AfterThrowing(
-            pointcut = "execution(* com.chalknboard.auth.application.AuthApplicationService.login(..))",
+            pointcut = "execution(* com.chalknboard.auth.application.internal.AuthApplicationService.login(..))",
             throwing = "ex")
     public void loginFailed(BusinessRuleException ex) {
         if ("INVALID_CREDENTIALS".equals(ex.code())) {
@@ -100,7 +100,7 @@ public class BusinessMetricsAspect {
         }
     }
 
-    @AfterReturning("execution(* com.chalknboard.auth.application.AuthApplicationService.request(..))")
+    @AfterReturning("execution(* com.chalknboard.auth.application.internal.AuthApplicationService.request(..))")
     public void passwordResetRequested() {
         metrics.passwordResetRequested();
     }
@@ -108,7 +108,7 @@ public class BusinessMetricsAspect {
     // ── Results (compute returns the scored-session count) ───────
 
     @AfterReturning(
-            pointcut = "execution(* com.chalknboard.result.application.ResultApplicationService.compute(..))",
+            pointcut = "execution(* com.chalknboard.result.application.internal.ResultApplicationService.compute(..))",
             returning = "sessions")
     public void resultsComputed(int sessions) {
         metrics.resultsComputed(sessions);

@@ -1,6 +1,6 @@
 package com.chalknboard.auth.infra;
 
-import com.chalknboard.auth.domain.JwtPort;
+import com.chalknboard.auth.domain.ports.JwtPort;
 import com.chalknboard.shared.domain.AuthPrincipal;
 import com.chalknboard.shared.domain.BusinessRuleException;
 import com.chalknboard.shared.domain.TokenClaims;

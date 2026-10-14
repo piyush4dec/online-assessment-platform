@@ -2,10 +2,10 @@ package com.chalknboard;
 
 import static org.assertj.core.api.Assertions.assertThat;
 
-import com.chalknboard.auth.domain.JwtPort;
+import com.chalknboard.auth.domain.ports.JwtPort;
 import com.chalknboard.exam.domain.ports.in.ExamQueryPort;
 import com.chalknboard.exam.infra.ExamQueryAdapter;
-import com.chalknboard.session.application.SessionApplicationService;
+import com.chalknboard.session.application.internal.SessionApplicationService;
 import java.security.KeyPair;
 import java.security.KeyPairGenerator;
 import java.util.Base64;

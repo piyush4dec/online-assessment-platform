@@ -1,8 +1,8 @@
 package com.chalknboard.session.infra;
 
-import com.chalknboard.exam.domain.model.ExamConfig;
-import com.chalknboard.exam.domain.model.ExamState;
 import com.chalknboard.exam.domain.ports.in.ExamQueryPort;
+import com.chalknboard.exam.domain.ports.in.ExamQueryPort.ExamRuntimeConfig;
+import com.chalknboard.exam.domain.ports.in.ExamQueryPort.Status;
 import com.chalknboard.exam.domain.ports.out.ExamStateCache;
 import com.chalknboard.session.domain.ExamRunState;
 import com.chalknboard.session.domain.ExamStatePort;
@@ -29,14 +29,14 @@ class ExamStateAclAdapter implements ExamStatePort {
 
     @Override
     public ExamRunState getCurrentState(UUID examId) {
-        Optional<ExamState> cached = cache.getState(examId);
-        ExamState state = cached.orElseGet(() -> exams.runtimeView(examId).status());
+        Optional<Status> cached = cache.getState(examId);
+        Status state = cached.orElseGet(() -> exams.runtimeView(examId).status());
         return toRunState(state);
     }
 
     @Override
     public SessionExamConfig getConfig(UUID examId) {
-        ExamConfig config = exams.runtimeView(examId).config();
+        ExamRuntimeConfig config = exams.runtimeView(examId).config();
         return new SessionExamConfig(
                 config.umbrellaDurationSecs(),
                 config.defaultQuestionSecs(),
@@ -59,7 +59,7 @@ class ExamStateAclAdapter implements ExamStatePort {
         return cache.getPausedAt(examId);
     }
 
-    private static ExamRunState toRunState(ExamState state) {
+    private static ExamRunState toRunState(Status state) {
         return ExamRunState.valueOf(state.name());
     }
 }

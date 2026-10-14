@@ -6,8 +6,7 @@ import static org.mockito.Mockito.when;
 
 import com.chalknboard.candidate.application.CandidateContactView;
 import com.chalknboard.candidate.application.CandidateNotificationUseCase;
-import com.chalknboard.candidate.domain.CandidateVerificationPort;
-import com.chalknboard.candidate.domain.ExamCandidate;
+import com.chalknboard.candidate.domain.ports.CandidateVerificationPort;
 import com.chalknboard.session.domain.CandidateContact;
 import com.chalknboard.session.domain.VerifiedCandidate;
 import java.util.Optional;
@@ -21,15 +20,12 @@ class CandidateAclAdapterTest {
     private final CandidateAclAdapter adapter = new CandidateAclAdapter(port, contacts);
 
     @Test
-    void mapsTheCandidateAggregateToTheSessionLocalType() {
+    void mapsTheCandidateViewToTheSessionLocalType() {
         UUID candidateId = UUID.randomUUID();
         UUID institution = UUID.randomUUID();
         UUID exam = UUID.randomUUID();
-        ExamCandidate candidate = mock(ExamCandidate.class);
-        when(candidate.getId()).thenReturn(candidateId);
-        when(candidate.getInstitutionId()).thenReturn(institution);
-        when(candidate.getExamId()).thenReturn(exam);
-        when(port.verifyAndGet("tok", "a@b.com", exam)).thenReturn(candidate);
+        when(port.verifyAndGet("tok", "a@b.com", exam)).thenReturn(
+                new CandidateVerificationPort.VerifiedCandidate(candidateId, institution, exam));
 
         VerifiedCandidate verified = adapter.verifyAndGet("tok", "a@b.com", exam);
 

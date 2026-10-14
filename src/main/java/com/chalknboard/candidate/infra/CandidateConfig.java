@@ -2,7 +2,7 @@ package com.chalknboard.candidate.infra;
 
 import com.chalknboard.candidate.application.VerifyCandidateUseCase;
 import com.chalknboard.candidate.domain.CandidateRepository;
-import com.chalknboard.candidate.domain.CandidateVerificationPort;
+import com.chalknboard.candidate.domain.ports.CandidateVerificationPort;
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
 

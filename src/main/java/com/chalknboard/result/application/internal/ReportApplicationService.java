@@ -1,5 +1,15 @@
-package com.chalknboard.result.application;
+package com.chalknboard.result.application.internal;
 
+import com.chalknboard.result.application.CandidateResultResponse;
+import com.chalknboard.result.application.ExamSummaryResponse;
+import com.chalknboard.result.application.GenerateReportUseCase;
+import com.chalknboard.result.application.GetReportUseCase;
+import com.chalknboard.result.application.PageResult;
+import com.chalknboard.result.application.QuestionAnalysisEntry;
+import com.chalknboard.result.application.RankListEntry;
+import com.chalknboard.result.application.ReportExportResponse;
+import com.chalknboard.result.application.ReportExportStatus;
+import com.chalknboard.result.application.RequestExportUseCase;
 import com.chalknboard.result.domain.CandidateResult;
 import com.chalknboard.result.domain.ExamSummary;
 import com.chalknboard.result.domain.QuestionAnalysisReport;

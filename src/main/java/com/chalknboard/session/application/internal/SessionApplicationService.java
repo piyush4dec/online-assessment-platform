@@ -1,6 +1,25 @@
-package com.chalknboard.session.application;
+package com.chalknboard.session.application.internal;
 
-import com.chalknboard.auth.domain.JwtPort;
+import com.chalknboard.auth.domain.ports.JwtPort;
+import com.chalknboard.question.application.QuestionQueryUseCase;
+import com.chalknboard.session.application.AnswerView;
+import com.chalknboard.session.application.ApproveRecoveryUseCase;
+import com.chalknboard.session.application.AutoSubmitAllUseCase;
+import com.chalknboard.session.application.AutoSubmitUseCase;
+import com.chalknboard.session.application.GetSessionStatusUseCase;
+import com.chalknboard.session.application.ReconnectUseCase;
+import com.chalknboard.session.application.SessionResultSourceUseCase;
+import com.chalknboard.session.application.SessionResultView;
+import com.chalknboard.session.application.SessionStatusResponse;
+import com.chalknboard.session.application.StartExamCommand;
+import com.chalknboard.session.application.StartExamUseCase;
+import com.chalknboard.session.application.StartSessionResponse;
+import com.chalknboard.session.application.SubmitAnswerCommand;
+import com.chalknboard.session.application.SubmitAnswerResponse;
+import com.chalknboard.session.application.SubmitAnswerUseCase;
+import com.chalknboard.session.application.VerifySessionCommand;
+import com.chalknboard.session.application.VerifySessionResponse;
+import com.chalknboard.session.application.VerifySessionUseCase;
 import com.chalknboard.session.domain.AnswerRecord;
 import com.chalknboard.session.domain.AnswerRepository;
 import com.chalknboard.session.domain.CandidateAnswer;

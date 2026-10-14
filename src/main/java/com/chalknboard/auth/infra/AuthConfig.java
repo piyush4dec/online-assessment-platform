@@ -1,11 +1,10 @@
 package com.chalknboard.auth.infra;
 
-import com.chalknboard.auth.domain.JwtPort;
+import com.chalknboard.auth.domain.ports.JwtPort;
 import com.chalknboard.auth.domain.PasswordResetRepository;
 import com.chalknboard.auth.domain.TokenStore;
 import com.chalknboard.auth.domain.UserRepository;
 import com.chalknboard.shared.domain.TokenVerifier;
-import com.chalknboard.shared.infra.jwt.RsaJwt;
 import java.time.Duration;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.context.annotation.Bean;
@@ -42,5 +41,14 @@ class AuthConfig {
     @Bean
     TokenVerifier tokenVerifier(JwtPort jwtPort) {
         return new JwtTokenVerifier(jwtPort);
+    }
+
+    @Bean
+    RsaJwt rsaJwt(@Value("${chalknboard.jwt.private-key}") String privateKey,
+                  @Value("${chalknboard.jwt.public-key}") String publicKey,
+                  @Value("${chalknboard.jwt.issuer}") String issuer,
+                  java.time.Clock clock) {
+        return new RsaJwt(RsaKeys.parsePrivateKey(privateKey), RsaKeys.parsePublicKey(publicKey),
+                issuer, clock);
     }
 }

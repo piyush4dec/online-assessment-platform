@@ -1,4 +1,4 @@
-package com.chalknboard.shared.infra.jwt;
+package com.chalknboard.auth.infra;
 
 import java.security.KeyFactory;
 import java.security.NoSuchAlgorithmException;
@@ -13,7 +13,7 @@ import java.util.Base64;
  * Parses RSA keys supplied as base64 DER (PKCS#8 private, X.509 public). PEM armour and whitespace
  * are tolerated so keys can be pasted straight from a secrets manager.
  */
-public final class RsaKeys {
+final class RsaKeys {
 
     private RsaKeys() {
     }

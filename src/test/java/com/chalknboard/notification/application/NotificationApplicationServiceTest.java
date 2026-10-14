@@ -1,5 +1,6 @@
 package com.chalknboard.notification.application;
 
+import com.chalknboard.notification.application.internal.NotificationApplicationService;
 import static org.assertj.core.api.Assertions.assertThat;
 
 import com.chalknboard.notification.domain.CandidateNotifyPort;

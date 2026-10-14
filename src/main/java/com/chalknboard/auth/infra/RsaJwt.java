@@ -1,4 +1,4 @@
-package com.chalknboard.shared.infra.jwt;
+package com.chalknboard.auth.infra;
 
 import com.chalknboard.shared.domain.BusinessRuleException;
 import com.chalknboard.shared.domain.VerifiedToken;
@@ -20,14 +20,14 @@ import java.util.UUID;
  * RS256 signing and verification for every token type in the platform (HLD §9.1). The private key
  * signs, the public key verifies; each issue call stamps iss, iat, exp and a fresh jti.
  */
-public class RsaJwt {
+class RsaJwt {
 
     private final PrivateKey signingKey;
     private final PublicKey verificationKey;
     private final String issuer;
     private final Clock clock;
 
-    public RsaJwt(PrivateKey signingKey, PublicKey verificationKey, String issuer, Clock clock) {
+    RsaJwt(PrivateKey signingKey, PublicKey verificationKey, String issuer, Clock clock) {
         this.signingKey = Objects.requireNonNull(signingKey);
         this.verificationKey = Objects.requireNonNull(verificationKey);
         this.issuer = Objects.requireNonNull(issuer);

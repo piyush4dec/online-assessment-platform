@@ -1,6 +1,6 @@
 package com.chalknboard.exam.infra;
 
-import com.chalknboard.exam.domain.model.ExamState;
+import com.chalknboard.exam.domain.ports.in.ExamQueryPort.Status;
 import com.chalknboard.exam.domain.ports.out.ExamStateCache;
 import java.time.Duration;
 import java.util.Optional;
@@ -21,13 +21,13 @@ public class ExamRedisAdapter implements ExamStateCache {
     }
 
     @Override
-    public void putState(UUID examId, ExamState state) {
+    public void putState(UUID examId, Status state) {
         redis.opsForValue().set(STATE_PREFIX + examId, state.name(), STATE_TTL);
     }
 
     @Override
-    public Optional<ExamState> getState(UUID examId) {
-        return Optional.ofNullable(redis.opsForValue().get(STATE_PREFIX + examId)).map(ExamState::valueOf);
+    public Optional<Status> getState(UUID examId) {
+        return Optional.ofNullable(redis.opsForValue().get(STATE_PREFIX + examId)).map(Status::valueOf);
     }
 
     @Override

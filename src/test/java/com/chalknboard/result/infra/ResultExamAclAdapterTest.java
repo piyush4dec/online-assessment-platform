@@ -2,8 +2,8 @@ package com.chalknboard.result.infra;
 
 import static org.assertj.core.api.Assertions.assertThat;
 
-import com.chalknboard.exam.domain.model.ExamConfig;
-import com.chalknboard.exam.domain.model.ExamState;
+import com.chalknboard.exam.domain.ports.in.ExamQueryPort.ExamRuntimeConfig;
+import com.chalknboard.exam.domain.ports.in.ExamQueryPort.Status;
 import com.chalknboard.exam.domain.ports.in.ExamQueryPort;
 import com.chalknboard.result.domain.ResultExamConfig;
 import com.chalknboard.shared.domain.ResourceNotFoundException;
@@ -22,7 +22,7 @@ class ResultExamAclAdapterTest {
     @Test
     void mapsTheScoringRelevantConfig() {
         exams.name = "Midterm";
-        exams.config = new ExamConfig(600, 45, new BigDecimal("2.5"), true, true, false, false,
+        exams.config = new ExamRuntimeConfig(600, 45, new BigDecimal("2.5"), true, true, false, false,
                 true, 3, 900, 60, true, false);
 
         ResultExamConfig config = adapter.getConfig(EXAM);
@@ -40,13 +40,13 @@ class ResultExamAclAdapterTest {
 
     static class FakeExams implements ExamQueryPort {
 
-        ExamState state = ExamState.COMPLETED;
+        Status state = Status.COMPLETED;
         String name = "Midterm";
-        ExamConfig config = new ExamConfig(600, 45, BigDecimal.ONE, true, true, false, false,
+        ExamRuntimeConfig config = new ExamRuntimeConfig(600, 45, BigDecimal.ONE, true, true, false, false,
                 true, 3, 900, 60, true, false);
 
         @Override
-        public Optional<ExamState> statusForCurrentTenant(UUID examId) {
+        public Optional<Status> statusForCurrentTenant(UUID examId) {
             return Optional.ofNullable(state);
         }
 

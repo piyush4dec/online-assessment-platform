@@ -1,5 +1,18 @@
-package com.chalknboard.candidate.application;
+package com.chalknboard.candidate.application.internal;
 
+import com.chalknboard.candidate.application.AddCandidateCommand;
+import com.chalknboard.candidate.application.CandidateContactView;
+import com.chalknboard.candidate.application.CandidateCountUseCase;
+import com.chalknboard.candidate.application.CandidateNotificationUseCase;
+import com.chalknboard.candidate.application.CandidateResponse;
+import com.chalknboard.candidate.application.CandidateRosterUseCase;
+import com.chalknboard.candidate.application.CandidateRosterView;
+import com.chalknboard.candidate.application.CsvUploadResult;
+import com.chalknboard.candidate.application.ListCandidatesUseCase;
+import com.chalknboard.candidate.application.RegisterCandidateUseCase;
+import com.chalknboard.candidate.application.RemoveCandidateUseCase;
+import com.chalknboard.candidate.application.UploadCandidatesUseCase;
+import com.chalknboard.candidate.application.VerifyCandidateUseCase;
 import com.chalknboard.candidate.domain.CandidateRepository;
 import com.chalknboard.candidate.domain.ExamCandidate;
 import com.chalknboard.candidate.domain.InviteToken;

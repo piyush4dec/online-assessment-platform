@@ -90,6 +90,14 @@ __pycache__/
 *.pyc
 
 # ─────────────────────────────────────────────────────────────
+# Graphify knowledge graph (local pilot, v0.9.90, --code-only)
+# Keep generated graph local for now; share via `graphify update`
+# instead of committing large artifacts. Re-evaluate committing
+# graphify-out/graph.json + GRAPH_REPORT.md once pilot proves out.
+# ─────────────────────────────────────────────────────────────
+graphify-out/
+
+# ─────────────────────────────────────────────────────────────
 # node_modules
 # ─────────────────────────────────────────────────────────────
 **/node_modules/**

@@ -1,5 +1,6 @@
-package com.chalknboard.notification.application;
+package com.chalknboard.notification.application.internal;
 
+import com.chalknboard.notification.application.SendNotificationUseCase;
 import com.chalknboard.notification.domain.CandidateNotifyPort;
 import com.chalknboard.notification.domain.CandidateNotifyPort.Invitee;
 import com.chalknboard.notification.domain.EmailGateway;

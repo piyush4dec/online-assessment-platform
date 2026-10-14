@@ -1,8 +1,17 @@
-package com.chalknboard.auth.application;
+package com.chalknboard.auth.application.internal;
 
+import com.chalknboard.auth.application.ConfirmPasswordResetUseCase;
+import com.chalknboard.auth.application.LoginCommand;
+import com.chalknboard.auth.application.LoginUseCase;
+import com.chalknboard.auth.application.LogoutUseCase;
+import com.chalknboard.auth.application.PasswordResetCommand;
+import com.chalknboard.auth.application.PasswordResetConfirmCommand;
+import com.chalknboard.auth.application.RefreshTokenUseCase;
+import com.chalknboard.auth.application.RequestPasswordResetUseCase;
+import com.chalknboard.auth.application.TokenPair;
 import com.chalknboard.shared.domain.Email;
 import com.chalknboard.auth.domain.HashedPassword;
-import com.chalknboard.auth.domain.JwtPort;
+import com.chalknboard.auth.domain.ports.JwtPort;
 import com.chalknboard.auth.domain.PasswordResetRepository;
 import com.chalknboard.auth.domain.PasswordResetToken;
 import com.chalknboard.auth.domain.RefreshTokenPayload;

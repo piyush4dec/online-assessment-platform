@@ -1,4 +1,4 @@
-package com.chalknboard.shared.infra.jwt;
+package com.chalknboard.auth.infra;
 
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;

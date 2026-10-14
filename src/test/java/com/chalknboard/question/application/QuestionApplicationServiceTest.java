@@ -1,5 +1,6 @@
 package com.chalknboard.question.application;
 
+import com.chalknboard.question.application.internal.QuestionApplicationService;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 

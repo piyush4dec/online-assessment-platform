@@ -8,14 +8,13 @@ import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
 
-import com.chalknboard.auth.domain.JwtPort;
+import com.chalknboard.auth.domain.ports.JwtPort;
 import com.chalknboard.auth.domain.RefreshTokenPayload;
 import com.chalknboard.shared.domain.AuthPrincipal;
 import com.chalknboard.shared.domain.BusinessRuleException;
 import com.chalknboard.shared.domain.TokenClaims;
 import com.chalknboard.shared.domain.UserRole;
 import com.chalknboard.shared.domain.VerifiedToken;
-import com.chalknboard.shared.infra.jwt.RsaJwt;
 import java.security.KeyPair;
 import java.security.KeyPairGenerator;
 import java.time.Clock;

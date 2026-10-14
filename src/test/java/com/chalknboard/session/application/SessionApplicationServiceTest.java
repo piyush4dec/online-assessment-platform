@@ -1,9 +1,10 @@
 package com.chalknboard.session.application;
 
+import com.chalknboard.session.application.internal.SessionApplicationService;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
-import com.chalknboard.auth.domain.JwtPort;
+import com.chalknboard.auth.domain.ports.JwtPort;
 import com.chalknboard.session.domain.AnswerRepository;
 import com.chalknboard.session.domain.CandidateAnswer;
 import com.chalknboard.session.domain.CandidateContact;

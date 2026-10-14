@@ -1,8 +1,10 @@
 package com.chalknboard.exam.infra;
 
 import com.chalknboard.exam.domain.model.Exam;
-import com.chalknboard.exam.domain.model.ExamState;
+import com.chalknboard.exam.domain.model.ExamConfig;
 import com.chalknboard.exam.domain.ports.in.ExamQueryPort;
+import com.chalknboard.exam.domain.ports.in.ExamQueryPort.ExamRuntimeConfig;
+import com.chalknboard.exam.domain.ports.in.ExamQueryPort.Status;
 import com.chalknboard.exam.domain.ports.out.ExamRepository;
 import com.chalknboard.shared.domain.ResourceNotFoundException;
 import com.chalknboard.shared.domain.TenantContext;
@@ -22,11 +24,11 @@ public class ExamQueryAdapter implements ExamQueryPort {
     }
 
     @Override
-    public Optional<ExamState> statusForCurrentTenant(UUID examId) {
+    public Optional<Status> statusForCurrentTenant(UUID examId) {
         UUID tenant = TenantContext.require();
         return exams.findById(examId)
                 .filter(exam -> exam.getInstitutionId().equals(tenant))
-                .map(Exam::getStatus);
+                .map(exam -> Status.valueOf(exam.getStatus().name()));
     }
 
     @Override
@@ -36,9 +38,26 @@ public class ExamQueryAdapter implements ExamQueryPort {
         return new ExamRuntimeView(
                 exam.getId(),
                 exam.getName(),
-                exam.getStatus(),
-                exam.getConfig(),
+                Status.valueOf(exam.getStatus().name()),
+                runtimeConfig(exam.getConfig()),
                 exam.getWindow() == null ? null : exam.getWindow().startAt(),
                 exam.getWindow() == null ? null : exam.getWindow().endAt());
+    }
+
+    private static ExamRuntimeConfig runtimeConfig(ExamConfig config) {
+        return new ExamRuntimeConfig(
+                config.umbrellaDurationSecs(),
+                config.defaultQuestionSecs(),
+                config.marksPerCorrect(),
+                config.showScoreToCandidate(),
+                config.showCorrectAnswers(),
+                config.randomizeQuestions(),
+                config.randomizeOptions(),
+                config.allowRecovery(),
+                config.maxRecoveryAttempts(),
+                config.graceWindowSecs(),
+                config.disconnectTimeoutSecs(),
+                config.sendReminder(),
+                config.showAnswerFeedback());
     }
 }

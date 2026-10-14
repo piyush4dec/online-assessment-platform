@@ -2,8 +2,8 @@ package com.chalknboard.notification.infra;
 
 import static org.assertj.core.api.Assertions.assertThat;
 
-import com.chalknboard.exam.domain.model.ExamConfig;
-import com.chalknboard.exam.domain.model.ExamState;
+import com.chalknboard.exam.domain.ports.in.ExamQueryPort.ExamRuntimeConfig;
+import com.chalknboard.exam.domain.ports.in.ExamQueryPort.Status;
 import com.chalknboard.exam.domain.ports.in.ExamQueryPort;
 import com.chalknboard.notification.domain.ExamDetailsPort.ExamDetails;
 import com.chalknboard.shared.domain.ResourceNotFoundException;
@@ -34,19 +34,19 @@ class ExamDetailsAdapterTest {
         assertThat(details.windowEndAt()).isEqualTo(Instant.parse("2026-10-12T11:00:00Z"));
     }
 
-    private static ExamConfig config() {
-        return new ExamConfig(600, 45, BigDecimal.ONE, true, false, true, false, true, 3, 900, 60, true, false);
+    private static ExamRuntimeConfig config() {
+        return new ExamRuntimeConfig(600, 45, BigDecimal.ONE, true, false, true, false, true, 3, 900, 60, true, false);
     }
 
     static class FakeExams implements ExamQueryPort {
 
-        ExamState state = ExamState.LIVE;
+        Status state = Status.LIVE;
         String name = "Midterm";
         Instant startAt;
         Instant endAt;
 
         @Override
-        public Optional<ExamState> statusForCurrentTenant(UUID examId) {
+        public Optional<Status> statusForCurrentTenant(UUID examId) {
             return Optional.ofNullable(state);
         }
 

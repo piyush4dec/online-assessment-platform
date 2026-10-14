@@ -1,6 +1,6 @@
 package com.chalknboard.session.infra;
 
-import com.chalknboard.candidate.domain.CandidateVerificationPort;
+import com.chalknboard.candidate.domain.ports.CandidateVerificationPort;
 import com.chalknboard.candidate.application.CandidateNotificationUseCase;
 import com.chalknboard.exam.domain.ports.in.ExamQueryPort;
 import com.chalknboard.exam.domain.ports.out.ExamDependencies.SessionLifecyclePort;

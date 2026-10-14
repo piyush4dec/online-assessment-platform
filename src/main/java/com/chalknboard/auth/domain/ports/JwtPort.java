@@ -1,4 +1,4 @@
-package com.chalknboard.auth.domain;
+package com.chalknboard.auth.domain.ports;
 
 import com.chalknboard.shared.domain.UserRole;
 import com.chalknboard.shared.domain.VerifiedToken;

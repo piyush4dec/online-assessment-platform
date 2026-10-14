@@ -1,8 +1,9 @@
 package com.chalknboard.candidate.infra;
 
 import com.chalknboard.candidate.application.VerifyCandidateUseCase;
-import com.chalknboard.candidate.domain.CandidateVerificationPort;
 import com.chalknboard.candidate.domain.ExamCandidate;
+import com.chalknboard.candidate.domain.ports.CandidateVerificationPort;
+import com.chalknboard.candidate.domain.ports.CandidateVerificationPort.VerifiedCandidate;
 import java.util.UUID;
 
 /**
@@ -18,7 +19,8 @@ class CandidateVerificationAdapter implements CandidateVerificationPort {
     }
 
     @Override
-    public ExamCandidate verifyAndGet(String inviteToken, String inputEmail, UUID examId) {
-        return verify.verifyAndGet(inviteToken, inputEmail, examId);
+    public VerifiedCandidate verifyAndGet(String inviteToken, String inputEmail, UUID examId) {
+        ExamCandidate candidate = verify.verifyAndGet(inviteToken, inputEmail, examId);
+        return new VerifiedCandidate(candidate.getId(), candidate.getInstitutionId(), candidate.getExamId());
     }
 }

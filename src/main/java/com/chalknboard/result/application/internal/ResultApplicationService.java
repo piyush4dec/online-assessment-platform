@@ -1,5 +1,8 @@
-package com.chalknboard.result.application;
+package com.chalknboard.result.application.internal;
 
+import com.chalknboard.result.application.CandidateResultResponse;
+import com.chalknboard.result.application.ComputeResultsUseCase;
+import com.chalknboard.result.application.GetCandidateResultUseCase;
 import com.chalknboard.result.domain.CandidateResult;
 import com.chalknboard.result.domain.ExamResult;
 import com.chalknboard.result.domain.ExamSummary;

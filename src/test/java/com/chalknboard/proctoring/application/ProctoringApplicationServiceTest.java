@@ -1,5 +1,6 @@
 package com.chalknboard.proctoring.application;
 
+import com.chalknboard.proctoring.application.internal.ProctoringApplicationService;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 

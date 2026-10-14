@@ -1,7 +1,7 @@
 package com.chalknboard.exam.domain.ports.out;
 
+import com.chalknboard.exam.domain.ports.in.ExamQueryPort.Status;
 import java.util.Optional;
-import com.chalknboard.exam.domain.model.ExamState;
 import java.util.UUID;
 
 /**
@@ -10,9 +10,9 @@ import java.util.UUID;
  */
 public interface ExamStateCache {
 
-    void putState(UUID examId, ExamState state);
+    void putState(UUID examId, Status state);
 
-    Optional<ExamState> getState(UUID examId);
+    Optional<Status> getState(UUID examId);
 
     void putPausedAt(UUID examId, long epochMs);
 

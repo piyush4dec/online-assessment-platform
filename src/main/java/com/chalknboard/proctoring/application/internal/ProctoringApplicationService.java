@@ -1,5 +1,7 @@
-package com.chalknboard.proctoring.application;
+package com.chalknboard.proctoring.application.internal;
 
+import com.chalknboard.proctoring.application.LogEventCommand;
+import com.chalknboard.proctoring.application.LogProctoringEventUseCase;
 import com.chalknboard.proctoring.domain.ActivityEvent;
 import com.chalknboard.proctoring.domain.ActivityLogRepository;
 import com.chalknboard.proctoring.domain.ActorType;

@@ -1,7 +1,7 @@
 package com.chalknboard.result.infra;
 
-import com.chalknboard.exam.domain.model.ExamConfig;
 import com.chalknboard.exam.domain.ports.in.ExamQueryPort;
+import com.chalknboard.exam.domain.ports.in.ExamQueryPort.ExamRuntimeConfig;
 import com.chalknboard.result.domain.ResultExamConfig;
 import com.chalknboard.result.domain.ResultExamPort;
 import com.chalknboard.shared.domain.ResourceNotFoundException;
@@ -21,7 +21,7 @@ class ResultExamAclAdapter implements ResultExamPort {
 
     @Override
     public ResultExamConfig getConfig(UUID examId) {
-        ExamConfig config = exams.runtimeView(examId).config();
+        ExamRuntimeConfig config = exams.runtimeView(examId).config();
         return new ResultExamConfig(config.marksPerCorrect(), config.showCorrectAnswers());
     }
 

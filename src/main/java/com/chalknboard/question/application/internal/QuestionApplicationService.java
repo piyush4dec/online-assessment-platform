@@ -1,5 +1,16 @@
-package com.chalknboard.question.application;
+package com.chalknboard.question.application.internal;
 
+import com.chalknboard.question.application.AddQuestionUseCase;
+import com.chalknboard.question.application.AnswerKeyView;
+import com.chalknboard.question.application.CsvImportResult;
+import com.chalknboard.question.application.ImportQuestionsUseCase;
+import com.chalknboard.question.application.ListQuestionsUseCase;
+import com.chalknboard.question.application.QuestionCommand;
+import com.chalknboard.question.application.QuestionForCandidate;
+import com.chalknboard.question.application.QuestionQueryUseCase;
+import com.chalknboard.question.application.QuestionResponse;
+import com.chalknboard.question.application.RemoveQuestionUseCase;
+import com.chalknboard.question.application.UpdateQuestionUseCase;
 import com.chalknboard.question.domain.ExamEditabilityPort;
 import com.chalknboard.question.domain.OptionSpec;
 import com.chalknboard.question.domain.Question;

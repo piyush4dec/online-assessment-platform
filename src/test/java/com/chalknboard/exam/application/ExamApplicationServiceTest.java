@@ -1,5 +1,5 @@
 package com.chalknboard.exam.application;
-import com.chalknboard.exam.application.ExamApplicationService;
+import com.chalknboard.exam.application.internal.ExamApplicationService;
 import com.chalknboard.exam.application.CreateExamCommand;
 import com.chalknboard.exam.application.UpdateExamCommand;
 import com.chalknboard.exam.application.ExamResponse;
@@ -22,6 +22,7 @@ import com.chalknboard.exam.domain.ports.out.ExamDependencies.QuestionCountPort;
 import com.chalknboard.exam.domain.ports.out.ExamDependencies.SessionLifecyclePort;
 import com.chalknboard.exam.domain.ports.out.ExamRepository;
 import com.chalknboard.exam.domain.model.ExamState;
+import com.chalknboard.exam.domain.ports.in.ExamQueryPort.Status;
 import com.chalknboard.exam.domain.ports.out.ExamStateCache;
 import com.chalknboard.exam.domain.model.ExamType;
 import com.chalknboard.exam.domain.model.ExamWindow;
@@ -119,7 +120,7 @@ class ExamApplicationServiceTest {
         when(candidates.countRegistered(id)).thenReturn(40);
 
         service.publish(id);
-        assertThat(state.getState(id)).contains(ExamState.PUBLISHED);
+        assertThat(state.getState(id)).contains(Status.PUBLISHED);
         verify(jobs).enqueue(eq(JobType.SEND_INVITATION_BATCH), eq(Map.of("examId", id.toString())));
     }
 
@@ -151,7 +152,7 @@ class ExamApplicationServiceTest {
         service.pause(id, admin);
 
         assertThat(exams.findById(id).orElseThrow().getStatus()).isEqualTo(ExamState.PAUSED);
-        assertThat(state.getState(id)).contains(ExamState.PAUSED);
+        assertThat(state.getState(id)).contains(Status.PAUSED);
         assertThat(state.getPausedAt(id)).contains(NOW.toEpochMilli());
         verify(jobs).enqueue(eq(JobType.LOG_ACTIVITY_EVENT), anyMap());
     }
@@ -166,7 +167,7 @@ class ExamApplicationServiceTest {
 
         verify(sessions).shiftTimers(id, 90_000L);
         assertThat(state.getPausedAt(id)).isEmpty();
-        assertThat(state.getState(id)).contains(ExamState.LIVE);
+        assertThat(state.getState(id)).contains(Status.LIVE);
     }
 
     @Test
@@ -185,7 +186,7 @@ class ExamApplicationServiceTest {
         service.forceClose(id, admin);
 
         assertThat(exams.findById(id).orElseThrow().getStatus()).isEqualTo(ExamState.COMPLETED);
-        assertThat(state.getState(id)).contains(ExamState.COMPLETED);
+        assertThat(state.getState(id)).contains(Status.COMPLETED);
         verify(sessions).autoSubmitAll(id);
         verify(jobs).enqueue(eq(JobType.COMPUTE_RESULTS), eq(Map.of("examId", id.toString())));
     }
@@ -211,7 +212,7 @@ class ExamApplicationServiceTest {
         assertThat(changed).isEqualTo(1);
         assertThat(exams.findById(soon).orElseThrow().getStatus()).isEqualTo(ExamState.SCHEDULED);
         assertThat(exams.findById(later).orElseThrow().getStatus()).isEqualTo(ExamState.PUBLISHED);
-        assertThat(state.getState(soon)).contains(ExamState.SCHEDULED);
+        assertThat(state.getState(soon)).contains(Status.SCHEDULED);
     }
 
     @Test
@@ -299,7 +300,7 @@ class ExamApplicationServiceTest {
         exam.activateIfDue(beforeStart);
         exam.activateIfDue(start);
         exams.save(exam);
-        state.putState(exam.getId(), ExamState.LIVE);
+        state.putState(exam.getId(), Status.LIVE);
         return exam.getId();
     }
 
@@ -372,16 +373,16 @@ class ExamApplicationServiceTest {
 
     static class InMemoryState implements ExamStateCache {
 
-        private final Map<UUID, ExamState> states = new HashMap<>();
+        private final Map<UUID, Status> states = new HashMap<>();
         private final Map<UUID, Long> pausedAt = new HashMap<>();
 
         @Override
-        public void putState(UUID examId, ExamState state) {
+        public void putState(UUID examId, Status state) {
             states.put(examId, state);
         }
 
         @Override
-        public Optional<ExamState> getState(UUID examId) {
+        public Optional<Status> getState(UUID examId) {
             return Optional.ofNullable(states.get(examId));
         }
 

@@ -5,9 +5,9 @@ import static org.assertj.core.api.Assertions.assertThatThrownBy;
 import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.when;
 
-import com.chalknboard.exam.domain.model.ExamConfig;
-import com.chalknboard.exam.domain.model.ExamState;
 import com.chalknboard.exam.domain.ports.in.ExamQueryPort;
+import com.chalknboard.exam.domain.ports.in.ExamQueryPort.ExamRuntimeConfig;
+import com.chalknboard.exam.domain.ports.in.ExamQueryPort.Status;
 import com.chalknboard.exam.domain.ports.out.ExamStateCache;
 import com.chalknboard.session.domain.ExamRunState;
 import com.chalknboard.session.domain.SessionExamConfig;
@@ -21,7 +21,7 @@ import org.junit.jupiter.api.Test;
 class ExamStateAclAdapterTest {
 
     private static final UUID EXAM = UUID.randomUUID();
-    private static final ExamConfig CONFIG = new ExamConfig(
+    private static final ExamRuntimeConfig CONFIG = new ExamRuntimeConfig(
             600, 45, BigDecimal.ONE, true, false, true, false, true, 3, 900, 60, true, false);
 
     private final FakeExams exams = new FakeExams();
@@ -30,7 +30,7 @@ class ExamStateAclAdapterTest {
 
     @Test
     void currentStatePrefersTheRedisCache() {
-        when(cache.getState(EXAM)).thenReturn(Optional.of(ExamState.PAUSED));
+        when(cache.getState(EXAM)).thenReturn(Optional.of(Status.PAUSED));
 
         assertThat(adapter.getCurrentState(EXAM)).isEqualTo(ExamRunState.PAUSED);
     }
@@ -38,14 +38,14 @@ class ExamStateAclAdapterTest {
     @Test
     void currentStateFallsBackToTheDatabase() {
         when(cache.getState(EXAM)).thenReturn(Optional.empty());
-        exams.state = ExamState.LIVE;
+        exams.state = Status.LIVE;
 
         assertThat(adapter.getCurrentState(EXAM)).isEqualTo(ExamRunState.LIVE);
     }
 
     @Test
     void configIsMappedToTheSessionLocalRecord() {
-        exams.state = ExamState.LIVE;
+        exams.state = Status.LIVE;
 
         SessionExamConfig mapped = adapter.getConfig(EXAM);
 
@@ -58,10 +58,10 @@ class ExamStateAclAdapterTest {
 
     @Test
     void requireLiveAcceptsOnlyLiveExams() {
-        when(cache.getState(EXAM)).thenReturn(Optional.of(ExamState.LIVE));
+        when(cache.getState(EXAM)).thenReturn(Optional.of(Status.LIVE));
         adapter.requireLive(EXAM);
 
-        when(cache.getState(EXAM)).thenReturn(Optional.of(ExamState.COMPLETED));
+        when(cache.getState(EXAM)).thenReturn(Optional.of(Status.COMPLETED));
         assertThatThrownBy(() -> adapter.requireLive(EXAM))
                 .isInstanceOf(BusinessRuleException.class)
                 .satisfies(e -> assertThat(((BusinessRuleException) e).code()).isEqualTo("EXAM_NOT_LIVE"));
@@ -76,11 +76,11 @@ class ExamStateAclAdapterTest {
 
     static class FakeExams implements ExamQueryPort {
 
-        ExamState state;
-        ExamConfig config = CONFIG;
+        Status state;
+        ExamRuntimeConfig config = CONFIG;
 
         @Override
-        public Optional<ExamState> statusForCurrentTenant(UUID examId) {
+        public Optional<Status> statusForCurrentTenant(UUID examId) {
             return Optional.ofNullable(state);
         }
 

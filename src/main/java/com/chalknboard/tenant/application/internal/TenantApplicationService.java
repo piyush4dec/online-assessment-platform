@@ -1,6 +1,10 @@
-package com.chalknboard.tenant.application;
+package com.chalknboard.tenant.application.internal;
 
 import com.chalknboard.shared.domain.BusinessRuleException;
+import com.chalknboard.tenant.application.CreateInstitutionCommand;
+import com.chalknboard.tenant.application.CreateInstitutionUseCase;
+import com.chalknboard.tenant.application.InstitutionResponse;
+import com.chalknboard.tenant.application.ResolveTenantUseCase;
 import com.chalknboard.tenant.domain.Institution;
 import com.chalknboard.tenant.domain.InstitutionRepository;
 import com.chalknboard.tenant.domain.Subdomain;

@@ -1,10 +1,11 @@
-package com.chalknboard.exam.application;
+package com.chalknboard.exam.application.internal;
 
 import com.chalknboard.exam.application.CreateExamCommand;
 import com.chalknboard.exam.application.ExamResponse;
 import com.chalknboard.exam.application.UpdateExamCommand;
 import com.chalknboard.exam.domain.model.Exam;
 import com.chalknboard.exam.domain.model.ExamState;
+import com.chalknboard.exam.domain.ports.in.ExamQueryPort.Status;
 import com.chalknboard.exam.domain.model.ExamWindow;
 import com.chalknboard.exam.domain.ports.in.ArchiveExamUseCase;
 import com.chalknboard.exam.domain.ports.in.CreateExamUseCase;
@@ -130,7 +131,7 @@ public class ExamApplicationService implements CreateExamUseCase, UpdateExamUseC
 
         exam.publish(clock.now());
         examRepository.save(exam);
-        examStateCache.putState(examId, ExamState.PUBLISHED);
+        examStateCache.putState(examId, portStatus(ExamState.PUBLISHED));
         jobQueue.enqueue(JobType.SEND_INVITATION_BATCH, Map.of("examId", examId.toString()));
         log.info("Exam published examId={} questions={} candidates={}", examId, questions, candidates);
     }
@@ -141,7 +142,7 @@ public class ExamApplicationService implements CreateExamUseCase, UpdateExamUseC
         Instant now = clock.now();
         exam.pause(now);
         examRepository.save(exam);
-        examStateCache.putState(examId, ExamState.PAUSED);
+        examStateCache.putState(examId, portStatus(ExamState.PAUSED));
         examStateCache.putPausedAt(examId, now.toEpochMilli());
         logAdminEvent(examId, adminId, "EXAM_PAUSED");
         log.info("Exam paused examId={} adminId={}", examId, adminId);
@@ -156,7 +157,7 @@ public class ExamApplicationService implements CreateExamUseCase, UpdateExamUseC
         exam.resume(now);
         examRepository.save(exam);
         examStateCache.clearPausedAt(examId);
-        examStateCache.putState(examId, ExamState.LIVE);
+        examStateCache.putState(examId, portStatus(ExamState.LIVE));
         sessions.shiftTimers(examId, now.toEpochMilli() - pausedAt);
         logAdminEvent(examId, adminId, "EXAM_RESUMED");
         log.info("Exam resumed examId={} adminId={}", examId, adminId);
@@ -167,7 +168,7 @@ public class ExamApplicationService implements CreateExamUseCase, UpdateExamUseC
         Exam exam = requireOwned(examId);
         exam.complete(clock.now());
         examRepository.save(exam);
-        examStateCache.putState(examId, ExamState.COMPLETED);
+        examStateCache.putState(examId, portStatus(ExamState.COMPLETED));
         sessions.autoSubmitAll(examId);
         jobQueue.enqueue(JobType.COMPUTE_RESULTS, Map.of("examId", examId.toString()));
         logAdminEvent(examId, adminId, "EXAM_FORCE_CLOSED");
@@ -191,7 +192,7 @@ public class ExamApplicationService implements CreateExamUseCase, UpdateExamUseC
             exam.activateIfDue(now);
             if (exam.getStatus() != before) {
                 examRepository.save(exam);
-                examStateCache.putState(exam.getId(), exam.getStatus());
+                examStateCache.putState(exam.getId(), portStatus(exam.getStatus()));
                 changed++;
             }
         }
@@ -208,7 +209,7 @@ public class ExamApplicationService implements CreateExamUseCase, UpdateExamUseC
             }
             exam.complete(now);
             examRepository.save(exam);
-            examStateCache.putState(exam.getId(), ExamState.COMPLETED);
+            examStateCache.putState(exam.getId(), portStatus(ExamState.COMPLETED));
             sessions.autoSubmitAll(exam.getId());
             jobQueue.enqueue(JobType.COMPUTE_RESULTS, Map.of("examId", exam.getId().toString()));
             completed++;
@@ -244,9 +245,13 @@ public class ExamApplicationService implements CreateExamUseCase, UpdateExamUseC
                 "occurredAt", String.valueOf(clock.nowEpochMs())));
     }
 
+    /** The cache port speaks the published status language; convert at this boundary. */
+    private static Status portStatus(ExamState state) {
+        return Status.valueOf(state.name());
+    }
+
     /** Loads an exam and enforces tenant ownership. Wrong tenant and missing look identical (404). */
-    private Exam requireOwned(UUID examId) {
-        UUID tenant = TenantContext.require();
+    private Exam requireOwned(UUID examId) {        UUID tenant = TenantContext.require();
         return examRepository.findById(examId)
                 .filter(e -> e.getInstitutionId().equals(tenant))
                 .orElseThrow(() -> new ResourceNotFoundException("Exam", examId));

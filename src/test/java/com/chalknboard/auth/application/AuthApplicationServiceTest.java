@@ -1,5 +1,6 @@
 package com.chalknboard.auth.application;
 
+import com.chalknboard.auth.application.internal.AuthApplicationService;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 import static org.mockito.ArgumentMatchers.any;
@@ -11,7 +12,7 @@ import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
 
 import com.chalknboard.shared.domain.Email;
-import com.chalknboard.auth.domain.JwtPort;
+import com.chalknboard.auth.domain.ports.JwtPort;
 import com.chalknboard.auth.domain.PasswordResetRepository;
 import com.chalknboard.auth.domain.PasswordResetToken;
 import com.chalknboard.auth.domain.RefreshTokenPayload;

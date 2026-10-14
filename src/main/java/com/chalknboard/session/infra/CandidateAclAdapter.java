@@ -2,8 +2,7 @@ package com.chalknboard.session.infra;
 
 import com.chalknboard.candidate.application.CandidateContactView;
 import com.chalknboard.candidate.application.CandidateNotificationUseCase;
-import com.chalknboard.candidate.domain.CandidateVerificationPort;
-import com.chalknboard.candidate.domain.ExamCandidate;
+import com.chalknboard.candidate.domain.ports.CandidateVerificationPort;
 import com.chalknboard.session.domain.CandidateContact;
 import com.chalknboard.session.domain.CandidatePort;
 import com.chalknboard.session.domain.VerifiedCandidate;
@@ -23,8 +22,9 @@ class CandidateAclAdapter implements CandidatePort {
 
     @Override
     public VerifiedCandidate verifyAndGet(String inviteToken, String email, UUID examId) {
-        ExamCandidate candidate = candidates.verifyAndGet(inviteToken, email, examId);
-        return new VerifiedCandidate(candidate.getId(), candidate.getInstitutionId(), candidate.getExamId());
+        CandidateVerificationPort.VerifiedCandidate candidate =
+                candidates.verifyAndGet(inviteToken, email, examId);
+        return new VerifiedCandidate(candidate.candidateId(), candidate.institutionId(), candidate.examId());
     }
 
     @Override

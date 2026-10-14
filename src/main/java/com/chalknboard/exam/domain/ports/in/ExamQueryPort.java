@@ -1,7 +1,6 @@
 package com.chalknboard.exam.domain.ports.in;
 
-import com.chalknboard.exam.domain.model.ExamConfig;
-import com.chalknboard.exam.domain.model.ExamState;
+import java.math.BigDecimal;
 import java.time.Instant;
 import java.util.Optional;
 import java.util.UUID;
@@ -24,14 +23,45 @@ import java.util.UUID;
  * outbound ports (question counts, session lifecycle) without creating a cycle. This is the Acyclic
  * Dependencies Principle applied at context level: reads flow down to a leaf, never back up into the
  * orchestrator.
+ *
+ * <p>The view types below are defined here — not reused from the domain model — so consumers never
+ * import the exam aggregate or its settings object. Values mirror the domain by name.
  */
 public interface ExamQueryPort {
+
+    /** Published lifecycle states, mirroring the domain model for cross-context reads. */
+    enum Status {
+        DRAFT,
+        PUBLISHED,
+        SCHEDULED,
+        LIVE,
+        PAUSED,
+        COMPLETED,
+        ARCHIVED
+    }
+
+    /** Immutable settings snapshot for cross-context reads; mirrors the domain settings object. */
+    record ExamRuntimeConfig(
+            int umbrellaDurationSecs,
+            int defaultQuestionSecs,
+            BigDecimal marksPerCorrect,
+            boolean showScoreToCandidate,
+            boolean showCorrectAnswers,
+            boolean randomizeQuestions,
+            boolean randomizeOptions,
+            boolean allowRecovery,
+            int maxRecoveryAttempts,
+            int graceWindowSecs,
+            int disconnectTimeoutSecs,
+            boolean sendReminder,
+            boolean showAnswerFeedback) {
+    }
 
     /**
      * Status of an exam owned by the current tenant, or empty when the exam does not exist for that
      * tenant. Used for tenant-scoped checks such as question editability.
      */
-    Optional<ExamState> statusForCurrentTenant(UUID examId);
+    Optional<Status> statusForCurrentTenant(UUID examId);
 
     /**
      * Tenant-free runtime facts for an exam. Callers must already have proven access to the exam (a
@@ -44,8 +74,8 @@ public interface ExamQueryPort {
     record ExamRuntimeView(
             UUID id,
             String name,
-            ExamState status,
-            ExamConfig config,
+            Status status,
+            ExamRuntimeConfig config,
             Instant windowStartAt,
             Instant windowEndAt) {
     }

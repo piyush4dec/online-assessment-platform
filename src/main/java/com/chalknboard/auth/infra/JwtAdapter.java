@@ -1,10 +1,9 @@
 package com.chalknboard.auth.infra;
 
-import com.chalknboard.auth.domain.JwtPort;
+import com.chalknboard.auth.domain.ports.JwtPort;
 import com.chalknboard.shared.domain.TokenClaims;
 import com.chalknboard.shared.domain.UserRole;
 import com.chalknboard.shared.domain.VerifiedToken;
-import com.chalknboard.shared.infra.jwt.RsaJwt;
 import java.time.Duration;
 import java.util.Map;
 import java.util.UUID;
