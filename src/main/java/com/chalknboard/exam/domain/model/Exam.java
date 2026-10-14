@@ -30,16 +30,17 @@ public class Exam {
     private final UUID institutionId;
     private String name;
     private final ExamType examType;
-    private String instructions;
+    @Nullable private String instructions;
     private ExamState status;
-    private ExamWindow window;
+    @Nullable private ExamWindow window;
     private ExamConfig config;
     private final UUID createdBy;
     private final Instant createdAt;
     private Instant updatedAt;
 
-    private Exam(UUID id, UUID institutionId, String name, ExamType examType, String instructions,
-                 ExamState status, ExamWindow window, ExamConfig config, UUID createdBy,
+    private Exam(UUID id, UUID institutionId, String name, ExamType examType,
+                 @Nullable String instructions,
+                 ExamState status, @Nullable ExamWindow window, ExamConfig config, UUID createdBy,
                  Instant createdAt, Instant updatedAt) {
         this.id = id;
         this.institutionId = institutionId;
@@ -54,8 +55,8 @@ public class Exam {
         this.updatedAt = updatedAt;
     }
 
-    public static Exam create(UUID institutionId, String name, ExamType type, String instructions,
-                              ExamConfig config, ExamWindow window, UUID createdBy, Instant now) {
+    public static Exam create(UUID institutionId, String name, ExamType type, @Nullable String instructions,
+                              ExamConfig config, @Nullable ExamWindow window, UUID createdBy, Instant now) {
         return new Exam(UUID.randomUUID(), Objects.requireNonNull(institutionId, "institutionId"),
                 requireName(name), Objects.requireNonNull(type, "type"), sanitise(instructions),
                 ExamState.DRAFT, window, Objects.requireNonNull(config, "config"), createdBy, now, now);
@@ -63,14 +64,14 @@ public class Exam {
 
     /** Rebuilds the aggregate from persisted state. Intended for infrastructure mappers only. */
     public static Exam reconstitute(UUID id, UUID institutionId, String name, ExamType examType,
-                                    String instructions, ExamState status, ExamWindow window,
+                                    @Nullable String instructions, ExamState status, @Nullable ExamWindow window,
                                     ExamConfig config, UUID createdBy, Instant createdAt, Instant updatedAt) {
         return new Exam(id, institutionId, name, examType, instructions, status, window, config,
                 createdBy, createdAt, updatedAt);
     }
 
     /** Edits are allowed only while the exam is still a draft. */
-    public void edit(String newName, String newInstructions, ExamConfig newConfig, ExamWindow newWindow, Instant now) {
+    public void edit(String newName, @Nullable String newInstructions, ExamConfig newConfig, @Nullable ExamWindow newWindow, Instant now) {
         requireDraft("edit");
         this.name = requireName(newName);
         this.instructions = sanitise(newInstructions);
@@ -185,7 +186,7 @@ public class Exam {
     }
 
     private void transitionTo(ExamState target, Instant now) {
-        if (!TRANSITIONS.get(status).contains(target)) {
+        if (!Objects.requireNonNull(TRANSITIONS.get(status), "No transitions defined for state: " + status).contains(target)) {
             throw new BusinessRuleException("INVALID_EXAM_STATE_TRANSITION", status + " → " + target + " is not allowed");
         }
         this.status = target;
@@ -210,7 +211,7 @@ public class Exam {
         return name.trim();
     }
 
-    private static String sanitise(String html) {
+    private static @Nullable String sanitise(@Nullable String html) {
         return html == null ? null : Jsoup.clean(html, Safelist.relaxed());
     }
 }

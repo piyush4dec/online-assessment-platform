@@ -6,6 +6,7 @@ import jakarta.persistence.Id;
 import jakarta.persistence.Table;
 import java.time.Instant;
 import java.util.UUID;
+import org.jspecify.annotations.Nullable;
 
 /** Persistence shape of {@code PasswordResetToken}. Kept out of the domain so the domain stays pure. */
 @Entity
@@ -25,8 +26,10 @@ class PasswordResetEntity {
     private Instant expiresAt;
 
     @Column(name = "used_at")
+    @Nullable
     private Instant usedAt;
 
+    @SuppressWarnings("NullAway")
     protected PasswordResetEntity() {
     }
 
@@ -49,11 +52,11 @@ class PasswordResetEntity {
         return expiresAt;
     }
 
-    Instant getUsedAt() {
+    @Nullable Instant getUsedAt() {
         return usedAt;
     }
 
-    void setUsedAt(Instant usedAt) {
+    void setUsedAt(@Nullable Instant usedAt) {
         this.usedAt = usedAt;
     }
 }

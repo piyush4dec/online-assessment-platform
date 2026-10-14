@@ -3,6 +3,7 @@ package com.chalknboard.result.domain;
 import java.math.BigDecimal;
 import java.util.List;
 import java.util.UUID;
+import org.jspecify.annotations.Nullable;
 
 /** A rank list prepared for export. Pure data; the formatter renders it. */
 public record RankListReport(UUID examId, String examName, List<RankListRow> rows) {
@@ -12,13 +13,13 @@ public record RankListReport(UUID examId, String examName, List<RankListRow> row
     }
 
     public record RankListRow(
-            int rank,
+            @Nullable Integer rank,
             String candidateName,
-            String rollNumber,
+            @Nullable String rollNumber,
             BigDecimal totalScore,
             BigDecimal maxPossibleScore,
             BigDecimal percentage,
-            BigDecimal percentile
+            @Nullable BigDecimal percentile
     ) {
     }
 }

@@ -9,12 +9,13 @@ import java.time.Instant;
 import java.util.Base64;
 import java.util.HexFormat;
 import java.util.UUID;
+import org.jspecify.annotations.Nullable;
 
 /**
  * One-time password reset credential. Only the SHA-256 hash is persisted; the raw token travels
  * once, by email, and is never stored.
  */
-public record PasswordResetToken(String tokenHash, UUID userId, Instant expiresAt, Instant usedAt) {
+public record PasswordResetToken(String tokenHash, UUID userId, Instant expiresAt, @Nullable Instant usedAt) {
 
     static final Duration TTL = Duration.ofHours(1);
     private static final SecureRandom RANDOM = new SecureRandom();

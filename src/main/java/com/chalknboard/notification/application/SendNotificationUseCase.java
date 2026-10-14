@@ -1,6 +1,7 @@
 package com.chalknboard.notification.application;
 
 import java.util.UUID;
+import org.jspecify.annotations.Nullable;
 
 /** Use cases driven by the notification job handlers. */
 public interface SendNotificationUseCase {
@@ -12,8 +13,8 @@ public interface SendNotificationUseCase {
     void sendReminderBatch(UUID examId);
 
     /** Sends an approved recovery link. */
-    void sendRecoveryEmail(String to, String candidateName, UUID examId, String rawToken);
+    void sendRecoveryEmail(String to, String candidateName, UUID examId, @Nullable String rawToken);
 
     /** Sends a password-reset link. */
-    void sendPasswordReset(String to, String rawToken);
+    void sendPasswordReset(@Nullable String to, @Nullable String rawToken);
 }

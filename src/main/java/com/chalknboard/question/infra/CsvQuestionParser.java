@@ -14,6 +14,7 @@ import java.util.Locale;
 import java.util.Map;
 import java.util.Set;
 import java.util.stream.Collectors;
+import org.jspecify.annotations.Nullable;
 
 /**
  * Parses the question-bank CSV template. Columns are matched by header name, so order is free.
@@ -98,7 +99,7 @@ final class CsvQuestionParser {
                 parseMarks(value(cells, columns, "marks")));
     }
 
-    private static QuestionType parseType(String raw) {
+    private static QuestionType parseType(@Nullable String raw) {
         if (raw == null) {
             throw new BusinessRuleException("CSV_INVALID_QUESTION_TYPE", "question_type is required");
         }
@@ -109,7 +110,7 @@ final class CsvQuestionParser {
         }
     }
 
-    private static Set<String> parseCorrect(String raw) {
+    private static Set<String> parseCorrect(@Nullable String raw) {
         if (raw == null) {
             throw new BusinessRuleException("CSV_MISSING_CORRECT_ANSWER");
         }
@@ -119,7 +120,7 @@ final class CsvQuestionParser {
                 .collect(Collectors.toSet());
     }
 
-    private static Integer parseInt(String raw) {
+    private static @Nullable Integer parseInt(@Nullable String raw) {
         if (raw == null) {
             return null;
         }
@@ -130,7 +131,7 @@ final class CsvQuestionParser {
         }
     }
 
-    private static BigDecimal parseMarks(String raw) {
+    private static @Nullable BigDecimal parseMarks(@Nullable String raw) {
         if (raw == null) {
             return null;
         }
@@ -141,7 +142,7 @@ final class CsvQuestionParser {
         }
     }
 
-    private static String value(List<String> cells, Map<String, Integer> columns, String name) {
+    private static @Nullable String value(List<String> cells, Map<String, Integer> columns, String name) {
         Integer index = columns.get(name);
         if (index == null || index >= cells.size()) {
             return null;

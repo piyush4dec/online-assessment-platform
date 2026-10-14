@@ -62,7 +62,7 @@ public class JobStreamDispatcher {
 
     /** Reads one batch from the stream and processes it. Returns the number of entries seen. */
     int drain(Stream stream) {
-        String group = GROUPS.get(stream);
+        String group = java.util.Objects.requireNonNull(GROUPS.get(stream), "No consumer group configured for stream: " + stream);
         ensureGroup(stream, group);
 
         List<Entry> entries = read(stream, group);
@@ -93,6 +93,7 @@ public class JobStreamDispatcher {
         String rawType = entry.fields().get(RedisJobQueue.FIELD_JOB_TYPE);
         JobType type;
         try {
+            if (rawType == null) throw new NullPointerException("null job type");
             type = JobType.valueOf(rawType);
         } catch (IllegalArgumentException | NullPointerException ex) {
             log.error("Dropping job with unknown type '{}' (entry {})", rawType, entry.id());

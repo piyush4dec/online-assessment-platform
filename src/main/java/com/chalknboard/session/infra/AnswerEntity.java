@@ -36,13 +36,15 @@ class AnswerEntity {
     private Instant submittedAt;
 
     @Column(name = "time_taken_ms")
+    @org.jspecify.annotations.Nullable
     private Integer timeTakenMs;
 
+    @SuppressWarnings("NullAway")
     protected AnswerEntity() {
     }
 
     AnswerEntity(UUID id, UUID sessionId, UUID questionId, List<String> selectedOptions,
-                 boolean unanswered, Instant submittedAt, Integer timeTakenMs) {
+                 boolean unanswered, Instant submittedAt, @org.jspecify.annotations.Nullable Integer timeTakenMs) {
         this.id = id;
         this.sessionId = sessionId;
         this.questionId = questionId;
@@ -76,7 +78,7 @@ class AnswerEntity {
         return submittedAt;
     }
 
-    Integer getTimeTakenMs() {
+    @org.jspecify.annotations.Nullable Integer getTimeTakenMs() {
         return timeTakenMs;
     }
 }

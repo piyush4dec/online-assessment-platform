@@ -18,6 +18,7 @@ import com.chalknboard.exam.domain.model.ExamWindow;
 import com.chalknboard.shared.domain.AuthPrincipal;
 import com.chalknboard.shared.domain.UserRole;
 import com.chalknboard.shared.infra.RequiresRole;
+import org.jspecify.annotations.Nullable;
 import jakarta.validation.Valid;
 import jakarta.validation.constraints.NotBlank;
 import jakarta.validation.constraints.NotNull;
@@ -156,7 +157,7 @@ public class ExamController {
         archive.archive(id);
     }
 
-    private static ExamWindow toWindow(ExamWindowRequest request) {
+    private static @Nullable ExamWindow toWindow(@Nullable ExamWindowRequest request) {
         return request == null ? null : new ExamWindow(request.startAt(), request.endAt());
     }
 }

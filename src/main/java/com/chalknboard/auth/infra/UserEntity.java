@@ -39,6 +39,7 @@ class UserEntity {
     @Column(name = "created_at", nullable = false)
     private Instant createdAt;
 
+    @SuppressWarnings("NullAway")
     protected UserEntity() {
     }
 

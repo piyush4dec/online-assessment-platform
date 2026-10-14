@@ -15,6 +15,7 @@ import java.util.Map;
 import java.util.UUID;
 import org.hibernate.annotations.JdbcTypeCode;
 import org.hibernate.type.SqlTypes;
+import org.jspecify.annotations.Nullable;
 
 /**
  * JPA mapping for the append-only {@code exam_activity_log} table. The primary key is a database
@@ -26,6 +27,7 @@ class ActivityLogEntity {
 
     @Id
     @GeneratedValue(strategy = GenerationType.IDENTITY)
+    @Nullable
     private Long id;
 
     @Column(name = "institution_id", nullable = false)
@@ -35,9 +37,11 @@ class ActivityLogEntity {
     private UUID examId;
 
     @Column(name = "session_id")
+    @Nullable
     private UUID sessionId;
 
     @Column(name = "actor_id")
+    @Nullable
     private UUID actorId;
 
     @Enumerated(EnumType.STRING)
@@ -55,10 +59,12 @@ class ActivityLogEntity {
     @Column(name = "occurred_at", nullable = false)
     private Instant occurredAt;
 
+    @SuppressWarnings("NullAway")
     protected ActivityLogEntity() {
     }
 
-    ActivityLogEntity(Long id, UUID institutionId, UUID examId, UUID sessionId, UUID actorId,
+    ActivityLogEntity(@Nullable Long id, UUID institutionId, UUID examId, @Nullable UUID sessionId,
+                      @Nullable UUID actorId,
                       ActorType actorType, EventType eventType, Map<String, Object> eventData,
                       Instant occurredAt) {
         this.id = id;
@@ -72,7 +78,7 @@ class ActivityLogEntity {
         this.occurredAt = occurredAt;
     }
 
-    Long getId() {
+    @Nullable Long getId() {
         return id;
     }
 
@@ -84,11 +90,11 @@ class ActivityLogEntity {
         return examId;
     }
 
-    UUID getSessionId() {
+    @Nullable UUID getSessionId() {
         return sessionId;
     }
 
-    UUID getActorId() {
+    @Nullable UUID getActorId() {
         return actorId;
     }
 

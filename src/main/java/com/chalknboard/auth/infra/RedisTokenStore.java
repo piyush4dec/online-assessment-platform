@@ -42,9 +42,9 @@ class RedisTokenStore implements TokenStore {
             return Optional.empty();
         }
         return Optional.of(new RefreshTokenPayload(
-                UUID.fromString((String) entries.get(USER_ID)),
-                UserRole.valueOf((String) entries.get(ROLE)),
-                UUID.fromString((String) entries.get(INSTITUTION_ID))));
+                UUID.fromString(java.util.Objects.requireNonNull((String) entries.get(USER_ID), "missing field: userId")),
+                UserRole.valueOf(java.util.Objects.requireNonNull((String) entries.get(ROLE), "missing field: role")),
+                UUID.fromString(java.util.Objects.requireNonNull((String) entries.get(INSTITUTION_ID), "missing field: institutionId"))));
     }
 
     @Override

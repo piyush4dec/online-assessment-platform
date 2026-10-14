@@ -13,6 +13,7 @@ import java.util.LinkedHashMap;
 import java.util.Map;
 import java.util.Objects;
 import java.util.UUID;
+import org.jspecify.annotations.Nullable;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.springframework.stereotype.Service;
@@ -65,7 +66,7 @@ public class NotificationApplicationService implements SendNotificationUseCase {
     }
 
     @Override
-    public void sendRecoveryEmail(String to, String candidateName, UUID examId, String rawToken) {
+    public void sendRecoveryEmail(String to, String candidateName, UUID examId, @Nullable String rawToken) {
         ExamDetails exam = exams.details(examId);
         Map<String, Object> variables = new LinkedHashMap<>();
         variables.put("candidateName", candidateName);
@@ -75,7 +76,11 @@ public class NotificationApplicationService implements SendNotificationUseCase {
     }
 
     @Override
-    public void sendPasswordReset(String to, String rawToken) {
+    public void sendPasswordReset(@Nullable String to, @Nullable String rawToken) {
+        if (to == null || rawToken == null) {
+            log.warn("sendPasswordReset called with null to or rawToken; skipping");
+            return;
+        }
         emailGateway.send(new EmailJob(to, "Reset your ChalkNBoard password", EmailType.PASSWORD_RESET,
                 Map.of("resetToken", rawToken)));
     }

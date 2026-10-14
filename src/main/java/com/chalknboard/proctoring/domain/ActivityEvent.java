@@ -4,6 +4,7 @@ import java.time.Instant;
 import java.util.Map;
 import java.util.Objects;
 import java.util.UUID;
+import org.jspecify.annotations.Nullable;
 
 /**
  * One immutable entry in the activity log. Pure domain type: there are deliberately no setters, and
@@ -11,17 +12,18 @@ import java.util.UUID;
  */
 public class ActivityEvent {
 
-    private final Long id;
+    @Nullable private final Long id;
     private final UUID institutionId;
     private final UUID examId;
-    private final UUID sessionId;
-    private final UUID actorId;
+    @Nullable private final UUID sessionId;
+    @Nullable private final UUID actorId;
     private final ActorType actorType;
     private final EventType eventType;
     private final Map<String, Object> eventData;
     private final Instant occurredAt;
 
-    private ActivityEvent(Long id, UUID institutionId, UUID examId, UUID sessionId, UUID actorId,
+    private ActivityEvent(@Nullable Long id, UUID institutionId, UUID examId, @Nullable UUID sessionId,
+                          @Nullable UUID actorId,
                           ActorType actorType, EventType eventType, Map<String, Object> eventData,
                           Instant occurredAt) {
         this.id = id;
@@ -36,7 +38,8 @@ public class ActivityEvent {
     }
 
     /** Records a new event. {@code now} is passed in so the caller (and tests) control the clock. */
-    public static ActivityEvent of(UUID institutionId, UUID examId, UUID sessionId, UUID actorId,
+    public static ActivityEvent of(UUID institutionId, UUID examId, @Nullable UUID sessionId,
+                                   @Nullable UUID actorId,
                                    ActorType actorType, EventType eventType, Map<String, Object> data,
                                    Instant now) {
         return new ActivityEvent(null,
@@ -50,14 +53,15 @@ public class ActivityEvent {
     }
 
     /** Rebuilds the event from persisted state. Intended for infrastructure mappers only. */
-    public static ActivityEvent reconstitute(Long id, UUID institutionId, UUID examId, UUID sessionId,
-                                             UUID actorId, ActorType actorType, EventType eventType,
+    public static ActivityEvent reconstitute(@Nullable Long id, UUID institutionId, UUID examId,
+                                             @Nullable UUID sessionId,
+                                             @Nullable UUID actorId, ActorType actorType, EventType eventType,
                                              Map<String, Object> eventData, Instant occurredAt) {
         return new ActivityEvent(id, institutionId, examId, sessionId, actorId, actorType, eventType,
                 eventData == null ? Map.of() : Map.copyOf(eventData), occurredAt);
     }
 
-    public Long getId() {
+    public @Nullable Long getId() {
         return id;
     }
 
@@ -69,11 +73,11 @@ public class ActivityEvent {
         return examId;
     }
 
-    public UUID getSessionId() {
+    public @Nullable UUID getSessionId() {
         return sessionId;
     }
 
-    public UUID getActorId() {
+    public @Nullable UUID getActorId() {
         return actorId;
     }
 

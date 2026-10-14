@@ -7,6 +7,7 @@ import jakarta.persistence.Table;
 import java.math.BigDecimal;
 import java.time.Instant;
 import java.util.UUID;
+import org.jspecify.annotations.Nullable;
 
 /** JPA mapping for {@code candidate_results}. */
 @Entity
@@ -51,21 +52,24 @@ class CandidateResultEntity {
     private Integer timeTakenSecs;
 
     @Column(name = "rank")
+    @Nullable
     private Integer rank;
 
     @Column(name = "percentile")
+    @Nullable
     private BigDecimal percentile;
 
     @Column(name = "computed_at", nullable = false)
     private Instant computedAt;
 
+    @SuppressWarnings("NullAway")
     protected CandidateResultEntity() {
     }
 
     CandidateResultEntity(UUID id, UUID institutionId, UUID examId, UUID sessionId, UUID candidateId,
                           BigDecimal totalScore, BigDecimal maxPossibleScore, BigDecimal percentage,
                           int correctCount, int incorrectCount, int unansweredCount, Integer timeTakenSecs,
-                          Integer rank, BigDecimal percentile, Instant computedAt) {
+                          @Nullable Integer rank, @Nullable BigDecimal percentile, Instant computedAt) {
         this.id = id;
         this.institutionId = institutionId;
         this.examId = examId;
@@ -131,11 +135,11 @@ class CandidateResultEntity {
         return timeTakenSecs;
     }
 
-    Integer getRank() {
+    @Nullable Integer getRank() {
         return rank;
     }
 
-    BigDecimal getPercentile() {
+    @Nullable BigDecimal getPercentile() {
         return percentile;
     }
 

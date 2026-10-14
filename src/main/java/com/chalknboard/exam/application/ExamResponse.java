@@ -23,7 +23,7 @@ public record ExamResponse(
         return from(exam, null, null);
     }
 
-    public static ExamResponse from(Exam exam, Integer questionCount, Integer candidateCount) {
+    public static ExamResponse from(Exam exam, @Nullable Integer questionCount, @Nullable Integer candidateCount) {
         return new ExamResponse(
                 exam.getId(),
                 exam.getName(),

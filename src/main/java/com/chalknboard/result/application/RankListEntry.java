@@ -2,16 +2,17 @@ package com.chalknboard.result.application;
 
 import java.math.BigDecimal;
 import java.util.UUID;
+import org.jspecify.annotations.Nullable;
 
 /** One row of the admin rank list. */
 public record RankListEntry(
-        Integer rank,
+        @Nullable Integer rank,
         UUID candidateId,
         String candidateName,
-        String rollNumber,
+        @Nullable String rollNumber,
         BigDecimal totalScore,
         BigDecimal maxPossibleScore,
         BigDecimal percentage,
-        BigDecimal percentile
+        @Nullable BigDecimal percentile
 ) {
 }

@@ -3,6 +3,7 @@ package com.chalknboard.question.infra;
 import com.chalknboard.question.domain.QuestionStatus;
 import com.chalknboard.shared.domain.QuestionType;
 import jakarta.persistence.CascadeType;
+import org.jspecify.annotations.Nullable;
 import jakarta.persistence.Column;
 import jakarta.persistence.Entity;
 import jakarta.persistence.EnumType;
@@ -40,12 +41,15 @@ class QuestionEntity {
     private QuestionType questionType;
 
     @Column(name = "display_order")
+    @Nullable
     private Integer displayOrder;
 
     @Column(name = "time_limit_secs")
+    @Nullable
     private Integer timeLimitSecs;
 
     @Column(name = "marks_override")
+    @Nullable
     private BigDecimal marksOverride;
 
     @Enumerated(EnumType.STRING)
@@ -57,11 +61,12 @@ class QuestionEntity {
     @OrderBy("displayOrder ASC")
     private List<QuestionOptionEntity> options = new ArrayList<>();
 
+    @SuppressWarnings("NullAway")
     protected QuestionEntity() {
     }
 
     QuestionEntity(UUID id, UUID institutionId, UUID examId, String questionText, QuestionType questionType,
-                   Integer displayOrder, Integer timeLimitSecs, BigDecimal marksOverride, QuestionStatus status) {
+                   @Nullable Integer displayOrder, @Nullable Integer timeLimitSecs, @Nullable BigDecimal marksOverride, QuestionStatus status) {
         this.id = id;
         this.institutionId = institutionId;
         this.examId = examId;
@@ -97,15 +102,15 @@ class QuestionEntity {
         return questionType;
     }
 
-    Integer getDisplayOrder() {
+    @Nullable Integer getDisplayOrder() {
         return displayOrder;
     }
 
-    Integer getTimeLimitSecs() {
+    @Nullable Integer getTimeLimitSecs() {
         return timeLimitSecs;
     }
 
-    BigDecimal getMarksOverride() {
+    @Nullable BigDecimal getMarksOverride() {
         return marksOverride;
     }
 

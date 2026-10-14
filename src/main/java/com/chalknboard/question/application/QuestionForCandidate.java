@@ -5,6 +5,7 @@ import com.chalknboard.question.domain.QuestionOption;
 import com.chalknboard.shared.domain.QuestionType;
 import java.util.List;
 import java.util.UUID;
+import org.jspecify.annotations.Nullable;
 
 /** Candidate view of one question. Deliberately has no isCorrect field (HLD §5.3). */
 public record QuestionForCandidate(
@@ -13,7 +14,7 @@ public record QuestionForCandidate(
         int total,
         String text,
         QuestionType type,
-        Integer timeLimitSecs,
+        @Nullable Integer timeLimitSecs,
         List<Option> options
 ) {
 

@@ -45,19 +45,19 @@ class ProctoringEventJobHandler implements JobHandler {
                 UUID.fromString(payload.get("examId")),
                 uuidOrNull(payload.get("sessionId")),
                 uuidOrNull(payload.get("actorId")),
-                ActorType.valueOf(payload.get("actorType")),
-                EventType.valueOf(payload.get("eventType")),
+                ActorType.valueOf(Objects.requireNonNull(payload.get("actorType"), "missing field: actorType")),
+                EventType.valueOf(Objects.requireNonNull(payload.get("eventType"), "missing field: eventType")),
                 readData(payload.get("eventData")),
                 clock.now());
         activityLog.append(event);
     }
 
-    private static UUID uuidOrNull(String value) {
+    private static @org.jspecify.annotations.Nullable UUID uuidOrNull(@org.jspecify.annotations.Nullable String value) {
         return value == null || value.isBlank() ? null : UUID.fromString(value);
     }
 
     @SuppressWarnings("unchecked")
-    private Map<String, Object> readData(String json) {
+    private Map<String, Object> readData(@org.jspecify.annotations.Nullable String json) {
         if (json == null || json.isBlank()) {
             return Map.of();
         }

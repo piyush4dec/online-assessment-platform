@@ -3,6 +3,7 @@ package com.chalknboard.candidate.application;
 import com.chalknboard.candidate.domain.ExamCandidate;
 import java.time.Instant;
 import java.util.UUID;
+import org.jspecify.annotations.Nullable;
 
 /** Admin view of an exam candidate. */
 public record CandidateResponse(
@@ -10,11 +11,11 @@ public record CandidateResponse(
         String firstName,
         String lastName,
         String email,
-        String rollNumber,
-        String section,
+        @Nullable String rollNumber,
+        @Nullable String section,
         String status,
-        Instant inviteSentAt,
-        String inviteToken
+        @Nullable Instant inviteSentAt,
+        @Nullable String inviteToken
 ) {
 
     public static CandidateResponse from(ExamCandidate candidate) {

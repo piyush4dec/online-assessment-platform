@@ -4,6 +4,7 @@ import com.chalknboard.shared.application.ApiError;
 import com.chalknboard.shared.domain.BusinessRuleException;
 import com.chalknboard.shared.domain.ResourceNotFoundException;
 import java.util.Map;
+import java.util.Objects;
 import java.util.stream.Collectors;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
@@ -44,12 +45,12 @@ public class GlobalExceptionHandler {
     @ExceptionHandler(BusinessRuleException.class)
     public ResponseEntity<ApiError> handleBusinessRule(BusinessRuleException ex) {
         log.debug("Request rejected code={}", ex.code());
-        return respond(statusFor(ex.code()), ex.code(), ex.getMessage());
+        return respond(statusFor(ex.code()), ex.code(), Objects.toString(ex.getMessage(), ""));
     }
 
     @ExceptionHandler(ResourceNotFoundException.class)
     public ResponseEntity<ApiError> handleNotFound(ResourceNotFoundException ex) {
-        return respond(HttpStatus.NOT_FOUND, "RESOURCE_NOT_FOUND", ex.getMessage());
+        return respond(HttpStatus.NOT_FOUND, "RESOURCE_NOT_FOUND", Objects.toString(ex.getMessage(), ""));
     }
 
     @ExceptionHandler(MethodArgumentNotValidException.class)
@@ -68,7 +69,7 @@ public class GlobalExceptionHandler {
 
     @ExceptionHandler(AccessDeniedException.class)
     public ResponseEntity<ApiError> handleAccessDenied(AccessDeniedException ex) {
-        return respond(HttpStatus.FORBIDDEN, "INSUFFICIENT_ROLE", ex.getMessage());
+        return respond(HttpStatus.FORBIDDEN, "INSUFFICIENT_ROLE", Objects.toString(ex.getMessage(), ""));
     }
 
     @ExceptionHandler(Exception.class)

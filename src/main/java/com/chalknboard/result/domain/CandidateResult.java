@@ -3,6 +3,7 @@ package com.chalknboard.result.domain;
 import java.math.BigDecimal;
 import java.time.Instant;
 import java.util.UUID;
+import org.jspecify.annotations.Nullable;
 
 /**
  * A scored attempt. The aggregate for the result context: created by {@link ExamResult#score}, then
@@ -20,12 +21,12 @@ public class CandidateResult {
     private final ScoreBreakdown breakdown;
     private final Integer timeTakenSecs;
     private final Instant computedAt;
-    private Integer rank;
-    private BigDecimal percentile;
+    @Nullable private Integer rank;
+    @Nullable private BigDecimal percentile;
 
     private CandidateResult(UUID id, UUID institutionId, UUID examId, UUID sessionId, UUID candidateId,
                             Score score, ScoreBreakdown breakdown, Integer timeTakenSecs, Instant computedAt,
-                            Integer rank, BigDecimal percentile) {
+                            @Nullable Integer rank, @Nullable BigDecimal percentile) {
         this.id = id;
         this.institutionId = institutionId;
         this.examId = examId;
@@ -50,8 +51,8 @@ public class CandidateResult {
     /** Rebuilds an already-persisted result. */
     public static CandidateResult reconstitute(UUID id, UUID institutionId, UUID examId, UUID sessionId,
                                                UUID candidateId, Score score, ScoreBreakdown breakdown,
-                                               Integer timeTakenSecs, Instant computedAt, Integer rank,
-                                               BigDecimal percentile) {
+                                               Integer timeTakenSecs, Instant computedAt, @Nullable Integer rank,
+                                               @Nullable BigDecimal percentile) {
         return new CandidateResult(id, institutionId, examId, sessionId, candidateId, score, breakdown,
                 timeTakenSecs, computedAt, rank, percentile);
     }
@@ -97,11 +98,11 @@ public class CandidateResult {
         return computedAt;
     }
 
-    public Integer getRank() {
+    public @Nullable Integer getRank() {
         return rank;
     }
 
-    public BigDecimal getPercentile() {
+    public @Nullable BigDecimal getPercentile() {
         return percentile;
     }
 }

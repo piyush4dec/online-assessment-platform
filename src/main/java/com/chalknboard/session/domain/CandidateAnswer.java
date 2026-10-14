@@ -4,6 +4,7 @@ import java.time.Instant;
 import java.util.List;
 import java.util.Objects;
 import java.util.UUID;
+import org.jspecify.annotations.Nullable;
 
 /**
  * One answer within a session. Created only by {@link ExamSession} (or an infrastructure mapper when
@@ -17,10 +18,10 @@ public class CandidateAnswer {
     private final List<String> selectedOptions;
     private final boolean unanswered;
     private final Instant submittedAt;
-    private final Integer timeTakenMs;
+    @Nullable private final Integer timeTakenMs;
 
     private CandidateAnswer(UUID id, UUID sessionId, UUID questionId, List<String> selectedOptions,
-                            boolean unanswered, Instant submittedAt, Integer timeTakenMs) {
+                            boolean unanswered, Instant submittedAt, @Nullable Integer timeTakenMs) {
         this.id = Objects.requireNonNull(id);
         this.sessionId = Objects.requireNonNull(sessionId);
         this.questionId = Objects.requireNonNull(questionId);
@@ -42,7 +43,7 @@ public class CandidateAnswer {
     /** Rebuilds the answer from persisted state. Intended for infrastructure mappers only. */
     public static CandidateAnswer reconstitute(UUID id, UUID sessionId, UUID questionId,
                                                List<String> selectedOptions, boolean unanswered,
-                                               Instant submittedAt, Integer timeTakenMs) {
+                                               Instant submittedAt, @Nullable Integer timeTakenMs) {
         return new CandidateAnswer(id, sessionId, questionId, selectedOptions, unanswered, submittedAt, timeTakenMs);
     }
 
@@ -70,7 +71,7 @@ public class CandidateAnswer {
         return submittedAt;
     }
 
-    public Integer getTimeTakenMs() {
+    public @Nullable Integer getTimeTakenMs() {
         return timeTakenMs;
     }
 }

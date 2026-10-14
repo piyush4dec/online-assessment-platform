@@ -5,6 +5,7 @@ import com.chalknboard.shared.domain.Email;
 import java.time.Instant;
 import java.util.Objects;
 import java.util.UUID;
+import org.jspecify.annotations.Nullable;
 
 /**
  * Candidate aggregate: an exam-scoped participant. Pure domain type: persistence is handled by an
@@ -18,16 +19,17 @@ public class ExamCandidate {
     private final String firstName;
     private final String lastName;
     private final Email email;
-    private final String rollNumber;
-    private final String section;
+    @Nullable private final String rollNumber;
+    @Nullable private final String section;
     private CandidateStatus status;
-    private InviteToken inviteToken;
-    private Instant inviteSentAt;
+    @Nullable private InviteToken inviteToken;
+    @Nullable private Instant inviteSentAt;
     private final Instant createdAt;
 
     private ExamCandidate(UUID id, UUID institutionId, UUID examId, String firstName, String lastName,
-                          Email email, String rollNumber, String section, CandidateStatus status,
-                          InviteToken inviteToken, Instant inviteSentAt, Instant createdAt) {
+                          Email email, @Nullable String rollNumber, @Nullable String section,
+                          CandidateStatus status,
+                          @Nullable InviteToken inviteToken, @Nullable Instant inviteSentAt, Instant createdAt) {
         this.id = id;
         this.institutionId = institutionId;
         this.examId = examId;
@@ -43,7 +45,7 @@ public class ExamCandidate {
     }
 
     public static ExamCandidate register(UUID institutionId, UUID examId, String firstName, String lastName,
-                                         String rawEmail, String rollNumber, String section, Instant now) {
+                                         String rawEmail, @Nullable String rollNumber, @Nullable String section, Instant now) {
         return new ExamCandidate(UUID.randomUUID(),
                 Objects.requireNonNull(institutionId, "institutionId"),
                 Objects.requireNonNull(examId, "examId"),
@@ -56,9 +58,10 @@ public class ExamCandidate {
 
     /** Rebuilds the aggregate from persisted state. Intended for infrastructure mappers only. */
     public static ExamCandidate reconstitute(UUID id, UUID institutionId, UUID examId, String firstName,
-                                             String lastName, Email email, String rollNumber, String section,
-                                             CandidateStatus status, InviteToken inviteToken,
-                                             Instant inviteSentAt, Instant createdAt) {
+                                             String lastName, Email email, @Nullable String rollNumber,
+                                             @Nullable String section,
+                                             CandidateStatus status, @Nullable InviteToken inviteToken,
+                                             @Nullable Instant inviteSentAt, Instant createdAt) {
         return new ExamCandidate(id, institutionId, examId, firstName, lastName, email, rollNumber,
                 section, status, inviteToken, inviteSentAt, createdAt);
     }
@@ -127,11 +130,11 @@ public class ExamCandidate {
         return email;
     }
 
-    public String getRollNumber() {
+    public @Nullable String getRollNumber() {
         return rollNumber;
     }
 
-    public String getSection() {
+    public @Nullable String getSection() {
         return section;
     }
 
@@ -139,11 +142,11 @@ public class ExamCandidate {
         return status;
     }
 
-    public InviteToken getInviteToken() {
+    public @Nullable InviteToken getInviteToken() {
         return inviteToken;
     }
 
-    public Instant getInviteSentAt() {
+    public @Nullable Instant getInviteSentAt() {
         return inviteSentAt;
     }
 
@@ -158,7 +161,7 @@ public class ExamCandidate {
         return name.trim();
     }
 
-    private static String trimToNull(String raw) {
+    private static @Nullable String trimToNull(@Nullable String raw) {
         if (raw == null) {
             return null;
         }

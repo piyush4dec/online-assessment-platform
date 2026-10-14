@@ -59,13 +59,13 @@ class SessionRedisStateAdapter implements SessionStateStore {
             return Optional.empty();
         }
         return Optional.of(new SessionRedisState(
-                UUID.fromString((String) fields.get(SESSION_ID)),
-                UUID.fromString((String) fields.get(CANDIDATE_ID)),
-                UUID.fromString((String) fields.get(EXAM_ID)),
-                SessionStatus.valueOf((String) fields.get(STATUS)),
-                Integer.parseInt((String) fields.get(INDEX)),
-                Long.parseLong((String) fields.get(REMAINING_MS)),
-                Long.parseLong((String) fields.get(STARTED_AT_MS))));
+                UUID.fromString(java.util.Objects.requireNonNull((String) fields.get(SESSION_ID), "missing Redis field: sessionId")),
+                UUID.fromString(java.util.Objects.requireNonNull((String) fields.get(CANDIDATE_ID), "missing Redis field: candidateId")),
+                UUID.fromString(java.util.Objects.requireNonNull((String) fields.get(EXAM_ID), "missing Redis field: examId")),
+                SessionStatus.valueOf(java.util.Objects.requireNonNull((String) fields.get(STATUS), "missing Redis field: status")),
+                Integer.parseInt(java.util.Objects.requireNonNull((String) fields.get(INDEX), "missing Redis field: index")),
+                Long.parseLong(java.util.Objects.requireNonNull((String) fields.get(REMAINING_MS), "missing Redis field: remainingMs")),
+                Long.parseLong(java.util.Objects.requireNonNull((String) fields.get(STARTED_AT_MS), "missing Redis field: startedAtMs"))));
     }
 
     @Override

@@ -11,6 +11,7 @@ import java.util.Objects;
 import java.util.Set;
 import java.util.UUID;
 import java.util.stream.Collectors;
+import org.jspecify.annotations.Nullable;
 import org.jsoup.Jsoup;
 import org.jsoup.safety.Safelist;
 
@@ -28,14 +29,17 @@ public class Question {
     private final UUID examId;
     private String questionText;
     private QuestionType questionType;
-    private Integer displayOrder;
-    private Integer timeLimitSecs;
-    private BigDecimal marksOverride;
+    @Nullable private Integer displayOrder;
+    @Nullable private Integer timeLimitSecs;
+    @Nullable private BigDecimal marksOverride;
     private QuestionStatus status;
     private final List<QuestionOption> options;
 
-    private Question(UUID id, UUID institutionId, UUID examId, String questionText, QuestionType questionType,
-                     Integer displayOrder, Integer timeLimitSecs, BigDecimal marksOverride,
+    @SuppressWarnings("NullAway")
+    private Question(UUID id, UUID institutionId, UUID examId, String questionText,
+                     QuestionType questionType,
+                     @Nullable Integer displayOrder, @Nullable Integer timeLimitSecs,
+                     @Nullable BigDecimal marksOverride,
                      QuestionStatus status, List<QuestionOption> options) {
         this.id = id;
         this.institutionId = institutionId;
@@ -49,9 +53,10 @@ public class Question {
         this.options = new ArrayList<>(options);
     }
 
+    @SuppressWarnings("NullAway")
     public static Question create(UUID institutionId, UUID examId, String text, QuestionType type,
-                                  List<OptionSpec> specs, Integer timeLimitSecs, BigDecimal marksOverride,
-                                  Integer displayOrder) {
+                                  List<OptionSpec> specs, @Nullable Integer timeLimitSecs, @Nullable BigDecimal marksOverride,
+                                  @Nullable Integer displayOrder) {
         Question question = new Question(UUID.randomUUID(),
                 Objects.requireNonNull(institutionId, "institutionId"),
                 Objects.requireNonNull(examId, "examId"),
@@ -62,8 +67,8 @@ public class Question {
 
     /** Rebuilds the aggregate from persisted state. Intended for infrastructure mappers only. */
     public static Question reconstitute(UUID id, UUID institutionId, UUID examId, String questionText,
-                                        QuestionType questionType, Integer displayOrder, Integer timeLimitSecs,
-                                        BigDecimal marksOverride, QuestionStatus status,
+                                        QuestionType questionType, @Nullable Integer displayOrder, @Nullable Integer timeLimitSecs,
+                                        @Nullable BigDecimal marksOverride, QuestionStatus status,
                                         List<QuestionOption> options) {
         return new Question(id, institutionId, examId, questionText, questionType, displayOrder,
                 timeLimitSecs, marksOverride, status, options);
@@ -71,7 +76,7 @@ public class Question {
 
     /** Replaces the content of the question. Invariants are checked before any field changes. */
     public void revise(String text, QuestionType type, List<OptionSpec> specs,
-                       Integer newTimeLimitSecs, BigDecimal newMarksOverride) {
+                       @Nullable Integer newTimeLimitSecs, @Nullable BigDecimal newMarksOverride) {
         if (text == null || text.isBlank()) {
             throw new BusinessRuleException("QUESTION_TEXT_REQUIRED");
         }
@@ -139,7 +144,7 @@ public class Question {
         return questionType;
     }
 
-    public Integer getDisplayOrder() {
+    public @Nullable Integer getDisplayOrder() {
         return displayOrder;
     }
 
@@ -147,11 +152,11 @@ public class Question {
         this.displayOrder = order;
     }
 
-    public Integer getTimeLimitSecs() {
+    public @Nullable Integer getTimeLimitSecs() {
         return timeLimitSecs;
     }
 
-    public BigDecimal getMarksOverride() {
+    public @Nullable BigDecimal getMarksOverride() {
         return marksOverride;
     }
 

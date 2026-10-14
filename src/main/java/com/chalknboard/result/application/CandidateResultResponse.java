@@ -5,6 +5,7 @@ import com.chalknboard.result.domain.ScoreBreakdown;
 import java.math.BigDecimal;
 import java.time.Instant;
 import java.util.UUID;
+import org.jspecify.annotations.Nullable;
 
 /** The candidate-facing result payload. */
 public record CandidateResultResponse(
@@ -18,8 +19,8 @@ public record CandidateResultResponse(
         int incorrectCount,
         int unansweredCount,
         Integer timeTakenSecs,
-        Integer rank,
-        BigDecimal percentile,
+        @Nullable Integer rank,
+        @Nullable BigDecimal percentile,
         Instant computedAt,
         boolean showCorrectAnswers
 ) {

@@ -10,6 +10,7 @@ import jakarta.persistence.Id;
 import jakarta.persistence.Table;
 import java.time.Instant;
 import java.util.UUID;
+import org.jspecify.annotations.Nullable;
 
 /** JPA mapping for {@code exam_sessions}. The aggregate's {@code SessionTimer} is flattened to two columns. */
 @Entity
@@ -34,6 +35,7 @@ class SessionEntity {
     private SessionStatus status;
 
     @Column(name = "question_seed")
+    @Nullable
     private Long questionSeed;
 
     @Column(name = "current_question_idx", nullable = false)
@@ -49,9 +51,11 @@ class SessionEntity {
     private Instant startedAt;
 
     @Column(name = "completed_at")
+    @Nullable
     private Instant completedAt;
 
     @Column(name = "disconnected_at")
+    @Nullable
     private Instant disconnectedAt;
 
     @Column(name = "recovery_attempts_used", nullable = false)
@@ -59,6 +63,7 @@ class SessionEntity {
 
     @Enumerated(EnumType.STRING)
     @Column(name = "submit_reason")
+    @Nullable
     private SubmitReason submitReason;
 
     @Column(name = "ip_address", length = 45)
@@ -73,13 +78,15 @@ class SessionEntity {
     @Column(name = "updated_at", nullable = false)
     private Instant updatedAt;
 
+    @SuppressWarnings("NullAway")
     protected SessionEntity() {
     }
 
     SessionEntity(UUID id, UUID institutionId, UUID examId, UUID candidateId, SessionStatus status,
-                  Long questionSeed, int currentQuestionIdx, Long umbrellaRemainingMs, Long startedAtMs,
-                  Instant startedAt, Instant completedAt, Instant disconnectedAt, int recoveryAttemptsUsed,
-                  SubmitReason submitReason, String ipAddress, String userAgent, Instant createdAt,
+                  @Nullable Long questionSeed, int currentQuestionIdx, Long umbrellaRemainingMs, Long startedAtMs,
+                  Instant startedAt, @Nullable Instant completedAt, @Nullable Instant disconnectedAt,
+                  int recoveryAttemptsUsed,
+                  @Nullable SubmitReason submitReason, String ipAddress, String userAgent, Instant createdAt,
                   Instant updatedAt) {
         this.id = id;
         this.institutionId = institutionId;
@@ -121,7 +128,7 @@ class SessionEntity {
         return status;
     }
 
-    Long getQuestionSeed() {
+    @Nullable Long getQuestionSeed() {
         return questionSeed;
     }
 
@@ -141,11 +148,11 @@ class SessionEntity {
         return startedAt;
     }
 
-    Instant getCompletedAt() {
+    @Nullable Instant getCompletedAt() {
         return completedAt;
     }
 
-    Instant getDisconnectedAt() {
+    @Nullable Instant getDisconnectedAt() {
         return disconnectedAt;
     }
 
@@ -153,7 +160,7 @@ class SessionEntity {
         return recoveryAttemptsUsed;
     }
 
-    SubmitReason getSubmitReason() {
+    @Nullable SubmitReason getSubmitReason() {
         return submitReason;
     }
 

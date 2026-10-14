@@ -8,6 +8,7 @@ import java.util.HashMap;
 import java.util.List;
 import java.util.Locale;
 import java.util.Map;
+import org.jspecify.annotations.Nullable;
 
 /**
  * Parses the candidate-roster CSV template. Columns are matched by header name, so order is free.
@@ -78,7 +79,7 @@ final class CsvCandidateParser {
         return found;
     }
 
-    private static String value(List<String> cells, Map<String, Integer> columns, String name) {
+    private static @Nullable String value(List<String> cells, Map<String, Integer> columns, String name) {
         Integer index = columns.get(name);
         if (index == null || index >= cells.size()) {
             return null;

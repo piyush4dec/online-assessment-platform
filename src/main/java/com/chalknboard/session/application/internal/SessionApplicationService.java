@@ -52,6 +52,7 @@ import java.util.Map;
 import java.util.Objects;
 import java.util.Set;
 import java.util.UUID;
+import org.jspecify.annotations.Nullable;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.springframework.stereotype.Service;
@@ -406,7 +407,7 @@ public SessionApplicationService(SessionRepository sessionRepository, AnswerRepo
     }
 
     /** Loads the question at a candidate position, resolving the id through the cached list (OPT-001). */
-    private SessionQuestion loadQuestion(UUID examId, int idx, Long seed, boolean shuffleOptions) {
+    private SessionQuestion loadQuestion(UUID examId, int idx, @Nullable Long seed, boolean shuffleOptions) {
         List<UUID> ordered = questionPort.shuffleIds(questionIds(examId), seed);
         if (idx < 0 || idx >= ordered.size()) {
             throw new ResourceNotFoundException("Question at index", idx);

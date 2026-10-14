@@ -2,6 +2,7 @@ package com.chalknboard.session.application;
 
 import java.time.Instant;
 import java.util.UUID;
+import org.jspecify.annotations.Nullable;
 
 /** Finished attempt, as the result context needs to see it. A session-local ACL view. */
 public record SessionResultView(
@@ -9,6 +10,6 @@ public record SessionResultView(
         UUID candidateId,
         UUID institutionId,
         Instant startedAt,
-        Instant completedAt
+        @Nullable Instant completedAt
 ) {
 }

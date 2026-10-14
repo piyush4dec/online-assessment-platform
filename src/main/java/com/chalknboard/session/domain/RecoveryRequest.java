@@ -4,6 +4,7 @@ import com.chalknboard.shared.domain.BusinessRuleException;
 import java.time.Instant;
 import java.util.Objects;
 import java.util.UUID;
+import org.jspecify.annotations.Nullable;
 
 /**
  * A candidate's request to resume a locked session. An admin approves it, which mints a one-shot
@@ -14,14 +15,15 @@ public class RecoveryRequest {
     private final UUID id;
     private final UUID sessionId;
     private final Instant requestedAt;
-    private final Instant approvedAt;
-    private final UUID approvedBy;
-    private final String recoveryToken;
-    private final Instant tokenUsedAt;
+    @Nullable private final Instant approvedAt;
+    @Nullable private final UUID approvedBy;
+    @Nullable private final String recoveryToken;
+    @Nullable private final Instant tokenUsedAt;
     private final int attemptNumber;
 
-    private RecoveryRequest(UUID id, UUID sessionId, Instant requestedAt, Instant approvedAt, UUID approvedBy,
-                            String recoveryToken, Instant tokenUsedAt, int attemptNumber) {
+    private RecoveryRequest(UUID id, UUID sessionId, Instant requestedAt, @Nullable Instant approvedAt,
+                            @Nullable UUID approvedBy,
+                            @Nullable String recoveryToken, @Nullable Instant tokenUsedAt, int attemptNumber) {
         this.id = Objects.requireNonNull(id);
         this.sessionId = Objects.requireNonNull(sessionId);
         this.requestedAt = Objects.requireNonNull(requestedAt);
@@ -48,8 +50,10 @@ public class RecoveryRequest {
     }
 
     /** Rebuilds the request from persisted state. Intended for infrastructure mappers only. */
-    public static RecoveryRequest reconstitute(UUID id, UUID sessionId, Instant requestedAt, Instant approvedAt,
-                                               UUID approvedBy, String recoveryToken, Instant tokenUsedAt,
+    public static RecoveryRequest reconstitute(UUID id, UUID sessionId, Instant requestedAt,
+                                               @Nullable Instant approvedAt,
+                                               @Nullable UUID approvedBy, @Nullable String recoveryToken,
+                                               @Nullable Instant tokenUsedAt,
                                                int attemptNumber) {
         return new RecoveryRequest(id, sessionId, requestedAt, approvedAt, approvedBy, recoveryToken,
                 tokenUsedAt, attemptNumber);
@@ -71,19 +75,19 @@ public class RecoveryRequest {
         return requestedAt;
     }
 
-    public Instant getApprovedAt() {
+    public @Nullable Instant getApprovedAt() {
         return approvedAt;
     }
 
-    public UUID getApprovedBy() {
+    public @Nullable UUID getApprovedBy() {
         return approvedBy;
     }
 
-    public String getRecoveryToken() {
+    public @Nullable String getRecoveryToken() {
         return recoveryToken;
     }
 
-    public Instant getTokenUsedAt() {
+    public @Nullable Instant getTokenUsedAt() {
         return tokenUsedAt;
     }
 

@@ -9,6 +9,7 @@ import jakarta.persistence.Id;
 import jakarta.persistence.Table;
 import java.time.Instant;
 import java.util.UUID;
+import org.jspecify.annotations.Nullable;
 
 /** Persistence shape of {@link com.chalknboard.candidate.domain.ExamCandidate}. Kept out of the domain. */
 @Entity
@@ -34,9 +35,11 @@ class CandidateEntity {
     private String email;
 
     @Column(name = "roll_number")
+    @Nullable
     private String rollNumber;
 
     @Column
+    @Nullable
     private String section;
 
     @Enumerated(EnumType.STRING)
@@ -44,20 +47,23 @@ class CandidateEntity {
     private CandidateStatus status;
 
     @Column(name = "invite_token", unique = true)
+    @Nullable
     private String inviteToken;
 
     @Column(name = "invite_sent_at")
+    @Nullable
     private Instant inviteSentAt;
 
     @Column(name = "created_at", nullable = false)
     private Instant createdAt;
 
+    @SuppressWarnings("NullAway")
     protected CandidateEntity() {
     }
 
     CandidateEntity(UUID id, UUID institutionId, UUID examId, String firstName, String lastName,
-                    String email, String rollNumber, String section, CandidateStatus status,
-                    String inviteToken, Instant inviteSentAt, Instant createdAt) {
+                    String email, @Nullable String rollNumber, @Nullable String section, CandidateStatus status,
+                    @Nullable String inviteToken, @Nullable Instant inviteSentAt, Instant createdAt) {
         this.id = id;
         this.institutionId = institutionId;
         this.examId = examId;
@@ -96,11 +102,11 @@ class CandidateEntity {
         return email;
     }
 
-    String getRollNumber() {
+    @Nullable String getRollNumber() {
         return rollNumber;
     }
 
-    String getSection() {
+    @Nullable String getSection() {
         return section;
     }
 
@@ -108,11 +114,11 @@ class CandidateEntity {
         return status;
     }
 
-    String getInviteToken() {
+    @Nullable String getInviteToken() {
         return inviteToken;
     }
 
-    Instant getInviteSentAt() {
+    @Nullable Instant getInviteSentAt() {
         return inviteSentAt;
     }
 

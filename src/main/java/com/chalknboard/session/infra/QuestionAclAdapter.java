@@ -6,6 +6,7 @@ import com.chalknboard.session.domain.QuestionPort;
 import com.chalknboard.session.domain.SessionQuestion;
 import java.util.List;
 import java.util.UUID;
+import org.jspecify.annotations.Nullable;
 
 /** ACL adapter over the question context's candidate-facing query port. */
 class QuestionAclAdapter implements QuestionPort {
@@ -17,17 +18,17 @@ class QuestionAclAdapter implements QuestionPort {
     }
 
     @Override
-    public SessionQuestion getForCandidate(UUID examId, int idx, Long seed, boolean shuffle) {
+    public SessionQuestion getForCandidate(UUID examId, int idx, @Nullable Long seed, boolean shuffle) {
         return toSessionQuestion(questions.getForCandidate(examId, idx, seed, shuffle));
     }
 
     @Override
-    public SessionQuestion getById(UUID examId, UUID questionId, int idx, int total, Long seed, boolean shuffle) {
+    public SessionQuestion getById(UUID examId, UUID questionId, int idx, int total, @Nullable Long seed, boolean shuffle) {
         return toSessionQuestion(questions.getById(examId, questionId, idx, total, seed, shuffle));
     }
 
     @Override
-    public List<UUID> shuffleIds(List<UUID> ids, Long seed) {
+    public List<UUID> shuffleIds(List<UUID> ids, @Nullable Long seed) {
         return questions.shuffleIds(ids, seed);
     }
 

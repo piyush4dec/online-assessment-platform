@@ -6,6 +6,7 @@ import jakarta.persistence.Id;
 import jakarta.persistence.Table;
 import java.time.Instant;
 import java.util.UUID;
+import org.jspecify.annotations.Nullable;
 
 /** JPA mapping for {@code recovery_requests}. */
 @Entity
@@ -23,25 +24,31 @@ class RecoveryRequestEntity {
     private Instant requestedAt;
 
     @Column(name = "approved_at")
+    @Nullable
     private Instant approvedAt;
 
     @Column(name = "approved_by")
+    @Nullable
     private UUID approvedBy;
 
     @Column(name = "recovery_token", unique = true)
+    @Nullable
     private String recoveryToken;
 
     @Column(name = "token_used_at")
+    @Nullable
     private Instant tokenUsedAt;
 
     @Column(name = "attempt_number", nullable = false)
     private int attemptNumber;
 
+    @SuppressWarnings("NullAway")
     protected RecoveryRequestEntity() {
     }
 
-    RecoveryRequestEntity(UUID id, UUID sessionId, Instant requestedAt, Instant approvedAt, UUID approvedBy,
-                          String recoveryToken, Instant tokenUsedAt, int attemptNumber) {
+    RecoveryRequestEntity(UUID id, UUID sessionId, Instant requestedAt, @Nullable Instant approvedAt,
+                          @Nullable UUID approvedBy,
+                          @Nullable String recoveryToken, @Nullable Instant tokenUsedAt, int attemptNumber) {
         this.id = id;
         this.sessionId = sessionId;
         this.requestedAt = requestedAt;
@@ -64,19 +71,19 @@ class RecoveryRequestEntity {
         return requestedAt;
     }
 
-    Instant getApprovedAt() {
+    @Nullable Instant getApprovedAt() {
         return approvedAt;
     }
 
-    UUID getApprovedBy() {
+    @Nullable UUID getApprovedBy() {
         return approvedBy;
     }
 
-    String getRecoveryToken() {
+    @Nullable String getRecoveryToken() {
         return recoveryToken;
     }
 
-    Instant getTokenUsedAt() {
+    @Nullable Instant getTokenUsedAt() {
         return tokenUsedAt;
     }
 

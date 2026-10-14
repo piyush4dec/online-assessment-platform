@@ -41,6 +41,7 @@ import java.util.List;
 import java.util.Map;
 import java.util.Objects;
 import java.util.UUID;
+import org.jspecify.annotations.Nullable;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.springframework.stereotype.Service;
@@ -157,7 +158,7 @@ public class ReportApplicationService implements GetReportUseCase, RequestExport
             job.complete(url, clock.now());
         } catch (RuntimeException ex) {
             log.error("Report job {} failed", jobId, ex);
-            job.fail(ex.getMessage(), clock.now());
+            job.fail(Objects.toString(ex.getMessage(), ex.getClass().getSimpleName()), clock.now());
         }
         reports.save(job);
     }
@@ -173,7 +174,7 @@ public class ReportApplicationService implements GetReportUseCase, RequestExport
                 .toList();
     }
 
-    private static RankListEntry toEntry(CandidateResult result, CandidateIdentity identity) {
+    private static RankListEntry toEntry(CandidateResult result, @Nullable CandidateIdentity identity) {
         String name = identity == null ? "" : identity.fullName();
         String roll = identity == null ? "" : identity.rollNumber();
         return new RankListEntry(result.getRank(), result.getCandidateId(), name, roll,

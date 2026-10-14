@@ -4,6 +4,8 @@ import com.chalknboard.result.domain.QuestionAnalysisReport;
 import com.chalknboard.result.domain.RankListReport;
 import com.chalknboard.result.domain.ReportFormatter;
 import java.math.BigDecimal;
+import java.util.Objects;
+import org.jspecify.annotations.Nullable;
 
 /** Renders reports as RFC-4180 CSV. */
 class CsvReportAdapter implements ReportFormatter {
@@ -19,7 +21,7 @@ class CsvReportAdapter implements ReportFormatter {
             csv.append(line(
                     String.valueOf(row.rank()),
                     row.candidateName(),
-                    row.rollNumber(),
+                    Objects.toString(row.rollNumber(), ""),
                     decimal(row.totalScore()),
                     decimal(row.maxPossibleScore()),
                     decimal(row.percentage()),
@@ -54,7 +56,7 @@ class CsvReportAdapter implements ReportFormatter {
         return line.append(LINE).toString();
     }
 
-    private static String decimal(BigDecimal value) {
+    private static String decimal(@Nullable BigDecimal value) {
         return value == null ? "" : value.toPlainString();
     }
 

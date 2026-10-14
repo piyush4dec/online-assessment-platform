@@ -34,6 +34,7 @@ class InstitutionEntity {
     @Column(name = "created_at", nullable = false)
     private Instant createdAt;
 
+    @SuppressWarnings("NullAway")
     protected InstitutionEntity() {
     }
 

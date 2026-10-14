@@ -2,6 +2,7 @@ package com.chalknboard.result.domain;
 
 import java.time.Instant;
 import java.util.UUID;
+import org.jspecify.annotations.Nullable;
 
 /**
  * An async report export. Created when an admin requests an export and advanced by the
@@ -14,12 +15,12 @@ public class ReportJob {
     private final ReportType type;
     private final Instant createdAt;
     private ReportStatus status;
-    private String url;
-    private String errorMessage;
-    private Instant completedAt;
+    @Nullable private String url;
+    @Nullable private String errorMessage;
+    @Nullable private Instant completedAt;
 
-    private ReportJob(UUID id, UUID examId, ReportType type, ReportStatus status, String url,
-                      String errorMessage, Instant createdAt, Instant completedAt) {
+    private ReportJob(UUID id, UUID examId, ReportType type, ReportStatus status, @Nullable String url,
+                      @Nullable String errorMessage, Instant createdAt, @Nullable Instant completedAt) {
         this.id = id;
         this.examId = examId;
         this.type = type;
@@ -35,7 +36,8 @@ public class ReportJob {
     }
 
     public static ReportJob reconstitute(UUID id, UUID examId, ReportType type, ReportStatus status,
-                                         String url, String errorMessage, Instant createdAt, Instant completedAt) {
+                                         @Nullable String url, @Nullable String errorMessage, Instant createdAt,
+                                         @Nullable Instant completedAt) {
         return new ReportJob(id, examId, type, status, url, errorMessage, createdAt, completedAt);
     }
 
@@ -53,7 +55,7 @@ public class ReportJob {
         this.completedAt = now;
     }
 
-    public void fail(String errorMessage, Instant now) {
+    public void fail(@Nullable String errorMessage, Instant now) {
         this.status = ReportStatus.FAILED;
         this.errorMessage = errorMessage;
         this.completedAt = now;
@@ -75,11 +77,11 @@ public class ReportJob {
         return status;
     }
 
-    public String getUrl() {
+    public @Nullable String getUrl() {
         return url;
     }
 
-    public String getErrorMessage() {
+    public @Nullable String getErrorMessage() {
         return errorMessage;
     }
 
@@ -87,7 +89,7 @@ public class ReportJob {
         return createdAt;
     }
 
-    public Instant getCompletedAt() {
+    public @Nullable Instant getCompletedAt() {
         return completedAt;
     }
 }

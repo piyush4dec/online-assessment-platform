@@ -6,12 +6,13 @@ import java.math.BigDecimal;
 import java.util.List;
 import java.util.Set;
 import java.util.UUID;
+import org.jspecify.annotations.Nullable;
 
 /**
  * A question as the result context needs it to score an answer: its type, correct labels and mark
  * override. A result-local ACL view — the question aggregate never crosses the boundary.
  */
-public record ResultQuestion(UUID id, QuestionType type, Set<String> correctLabels, BigDecimal marksOverride) {
+public record ResultQuestion(UUID id, QuestionType type, Set<String> correctLabels, @Nullable BigDecimal marksOverride) {
 
     public ResultQuestion {
         correctLabels = correctLabels == null ? Set.of() : Set.copyOf(correctLabels);

@@ -28,6 +28,7 @@ import java.time.Duration;
 import java.util.Map;
 import java.util.Optional;
 import java.util.UUID;
+import org.jspecify.annotations.Nullable;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.springframework.stereotype.Service;
@@ -100,7 +101,7 @@ public class AuthApplicationService implements LoginUseCase, RefreshTokenUseCase
     }
 
     @Override
-    public void logout(String accessTokenId, String refreshTokenId) {
+    public void logout(@Nullable String accessTokenId, String refreshTokenId) {
         if (accessTokenId != null) {
             jwtPort.revoke(accessTokenId, REVOCATION_WINDOW);
         }

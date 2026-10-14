@@ -1,6 +1,8 @@
 package com.chalknboard.auth.application;
 
+import org.jspecify.annotations.Nullable;
+
 public interface LogoutUseCase {
 
-    void logout(String accessTokenId, String refreshTokenId);
+    void logout(@Nullable String accessTokenId, String refreshTokenId);
 }

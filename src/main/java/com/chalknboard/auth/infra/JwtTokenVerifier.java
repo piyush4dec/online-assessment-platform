@@ -21,6 +21,7 @@ class JwtTokenVerifier implements TokenVerifier {
     }
 
     @Override
+    @SuppressWarnings("NullAway")
     public AuthPrincipal authenticate(String bearerToken) {
         VerifiedToken token = jwtPort.verify(bearerToken);
         if (jwtPort.isRevoked(token.jti())) {

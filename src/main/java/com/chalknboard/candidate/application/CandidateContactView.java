@@ -1,6 +1,7 @@
 package com.chalknboard.candidate.application;
 
 import java.util.UUID;
+import org.jspecify.annotations.Nullable;
 
 /**
  * Notification-facing view of a candidate. Deliberately not the aggregate: other contexts must not
@@ -12,6 +13,6 @@ public record CandidateContactView(
         UUID candidateId,
         String email,
         String fullName,
-        String inviteToken
+        @Nullable String inviteToken
 ) {
 }

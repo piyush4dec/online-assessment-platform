@@ -26,6 +26,7 @@ import java.util.Comparator;
 import java.util.List;
 import java.util.Random;
 import java.util.UUID;
+import org.jspecify.annotations.Nullable;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.springframework.stereotype.Service;
@@ -109,7 +110,7 @@ public class QuestionApplicationService implements AddQuestionUseCase, UpdateQue
 
     @Override
     @Transactional(readOnly = true)
-    public QuestionForCandidate getForCandidate(UUID examId, int index, Long seed, boolean shuffleOptions) {
+    public QuestionForCandidate getForCandidate(UUID examId, int index, @Nullable Long seed, boolean shuffleOptions) {
         List<Question> ordered = QuestionOrdering.order(questionRepository.findActiveByExamId(examId), seed);
         if (index < 0 || index >= ordered.size()) {
             throw new ResourceNotFoundException("Question at index", index);
@@ -121,7 +122,7 @@ public class QuestionApplicationService implements AddQuestionUseCase, UpdateQue
 
     @Override
     @Transactional(readOnly = true)
-    public QuestionForCandidate getById(UUID examId, UUID questionId, int index, int total, Long seed,
+    public QuestionForCandidate getById(UUID examId, UUID questionId, int index, int total, @Nullable Long seed,
             boolean shuffleOptions) {
         Question question = questionRepository.findById(questionId)
                 .filter(Question::isActive)
@@ -133,7 +134,7 @@ public class QuestionApplicationService implements AddQuestionUseCase, UpdateQue
 
     @Override
     @Transactional(readOnly = true)
-    public List<UUID> shuffleIds(List<UUID> authoredOrderIds, Long seed) {
+    public List<UUID> shuffleIds(List<UUID> authoredOrderIds, @Nullable Long seed) {
         List<UUID> copy = new ArrayList<>(authoredOrderIds);
         if (seed != null) {
             Collections.shuffle(copy, new Random(seed));

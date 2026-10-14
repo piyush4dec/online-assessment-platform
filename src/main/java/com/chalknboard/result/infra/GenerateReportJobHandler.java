@@ -32,7 +32,7 @@ class GenerateReportJobHandler implements JobHandler {
     public void handle(Map<String, String> payload) {
         reports.generate(
                 UUID.fromString(payload.get("examId")),
-                ReportType.valueOf(payload.get("reportType")),
+                ReportType.valueOf(java.util.Objects.requireNonNull(payload.get("reportType"), "missing field: reportType")),
                 UUID.fromString(payload.get("jobId")));
     }
 }

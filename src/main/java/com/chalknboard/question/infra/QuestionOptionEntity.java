@@ -26,6 +26,7 @@ class QuestionOptionEntity {
     @Column(name = "display_order")
     private Integer displayOrder;
 
+    @SuppressWarnings("NullAway")
     protected QuestionOptionEntity() {
     }
 

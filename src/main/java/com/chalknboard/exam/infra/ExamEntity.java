@@ -12,6 +12,7 @@ import jakarta.persistence.Table;
 import java.math.BigDecimal;
 import java.time.Instant;
 import java.util.UUID;
+import org.jspecify.annotations.Nullable;
 
 /**
  * Persistence shape of {@link com.chalknboard.exam.domain.Exam}. The domain's {@code ExamConfig} and
@@ -35,6 +36,7 @@ public class ExamEntity {
     private ExamType examType;
 
     @Column(columnDefinition = "TEXT")
+    @Nullable
     private String instructions;
 
     @Enumerated(EnumType.STRING)
@@ -42,9 +44,11 @@ public class ExamEntity {
     private ExamState status;
 
     @Column(name = "window_start_at")
+    @Nullable
     private Instant windowStartAt;
 
     @Column(name = "window_end_at")
+    @Nullable
     private Instant windowEndAt;
 
     @Column(name = "umbrella_duration_secs", nullable = false)
@@ -99,11 +103,12 @@ public class ExamEntity {
     @Column(name = "updated_at", nullable = false)
     private Instant updatedAt;
 
+    @SuppressWarnings("NullAway")
     protected ExamEntity() {
     }
 
-    ExamEntity(UUID id, UUID institutionId, String name, ExamType examType, String instructions,
-               ExamState status, Instant windowStartAt, Instant windowEndAt, int umbrellaDurationSecs,
+    ExamEntity(UUID id, UUID institutionId, String name, ExamType examType, @Nullable String instructions,
+               ExamState status, @Nullable Instant windowStartAt, @Nullable Instant windowEndAt, int umbrellaDurationSecs,
                int defaultQuestionSecs, BigDecimal marksPerCorrect, boolean showScoreToCandidate,
                boolean showCorrectAnswers, boolean randomizeQuestions, boolean randomizeOptions,
                boolean allowRecovery, int maxRecoveryAttempts, int graceWindowSecs,
@@ -152,7 +157,7 @@ public class ExamEntity {
         return examType;
     }
 
-    public String getInstructions() {
+    public @Nullable String getInstructions() {
         return instructions;
     }
 
@@ -160,11 +165,11 @@ public class ExamEntity {
         return status;
     }
 
-    public Instant getWindowStartAt() {
+    public @Nullable Instant getWindowStartAt() {
         return windowStartAt;
     }
 
-    public Instant getWindowEndAt() {
+    public @Nullable Instant getWindowEndAt() {
         return windowEndAt;
     }
 

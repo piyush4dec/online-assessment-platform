@@ -2,6 +2,7 @@ package com.chalknboard.result.domain;
 
 import java.time.Instant;
 import java.util.UUID;
+import org.jspecify.annotations.Nullable;
 
 /** A completed attempt as the result context sees it. A result-local ACL view. */
 public record ResultSession(
@@ -9,6 +10,6 @@ public record ResultSession(
         UUID candidateId,
         UUID institutionId,
         Instant startedAt,
-        Instant completedAt
+        @Nullable Instant completedAt
 ) {
 }

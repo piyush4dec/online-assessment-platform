@@ -4,6 +4,7 @@ import java.math.BigDecimal;
 import java.time.Instant;
 import java.util.Optional;
 import java.util.UUID;
+import org.jspecify.annotations.Nullable;
 
 /**
  * Read-only contract the exam context publishes to the other contexts.
@@ -77,7 +78,7 @@ public interface ExamQueryPort {
             String name,
             Status status,
             ExamRuntimeConfig config,
-            Instant windowStartAt,
-            Instant windowEndAt) {
+            @Nullable Instant windowStartAt,
+            @Nullable Instant windowEndAt) {
     }
 }

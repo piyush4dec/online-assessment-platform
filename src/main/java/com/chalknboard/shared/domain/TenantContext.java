@@ -3,6 +3,7 @@ package com.chalknboard.shared.domain;
 import java.util.Objects;
 import java.util.UUID;
 import java.util.concurrent.Callable;
+import org.jspecify.annotations.Nullable;
 
 /**
  * Scoped holder for the institution (tenant) of the current request. The binding is immutable
@@ -51,7 +52,7 @@ public final class TenantContext {
         }
     }
 
-    public static UUID get() {
+    public static @Nullable UUID get() {
         return CURRENT.isBound() ? CURRENT.get() : null;
     }
 

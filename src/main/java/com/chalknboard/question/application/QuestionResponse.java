@@ -6,15 +6,16 @@ import com.chalknboard.shared.domain.QuestionType;
 import java.math.BigDecimal;
 import java.util.List;
 import java.util.UUID;
+import org.jspecify.annotations.Nullable;
 
 /** Admin view of a question. Includes the answer key; never sent to candidates. */
 public record QuestionResponse(
         UUID id,
         String text,
         QuestionType type,
-        Integer displayOrder,
-        Integer timeLimitSecs,
-        BigDecimal marksOverride,
+        @Nullable Integer displayOrder,
+        @Nullable Integer timeLimitSecs,
+        @Nullable BigDecimal marksOverride,
         List<Option> options
 ) {
 

@@ -9,8 +9,8 @@ import org.jspecify.annotations.Nullable;
 public record ExamConfig(
         int umbrellaDurationSecs,
         int defaultQuestionSecs,
-        /** Validated non-null after compact constructor runs. */
-        @Nullable BigDecimal marksPerCorrect,
+        /** Validated non-null after compact constructor runs (throws if null). */
+        BigDecimal marksPerCorrect,
         boolean showScoreToCandidate,
         boolean showCorrectAnswers,
         boolean randomizeQuestions,
@@ -21,8 +21,8 @@ public record ExamConfig(
         int disconnectTimeoutSecs,
         boolean sendReminder,
         boolean showAnswerFeedback,
-        /** Defaults to {@link TimerMode#QUESTION} when {@code null} is passed. */
-        @Nullable TimerMode timerMode
+        /** Defaults to {@link TimerMode#QUESTION} when {@code null} is passed; normalized in compact constructor. */
+        TimerMode timerMode
 ) {
 
     static final int MIN_UMBRELLA_SECS = 300;

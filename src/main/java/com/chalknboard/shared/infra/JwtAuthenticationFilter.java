@@ -10,6 +10,7 @@ import jakarta.servlet.http.HttpServletRequest;
 import jakarta.servlet.http.HttpServletResponse;
 import java.io.IOException;
 import java.util.List;
+import java.util.Objects;
 import java.util.UUID;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
@@ -48,7 +49,7 @@ public class JwtAuthenticationFilter extends OncePerRequestFilter {
             principal = tokenVerifier.authenticate(header.substring(BEARER.length()).trim());
         } catch (BusinessRuleException ex) {
             log.debug("Bearer token rejected code={}", ex.code());
-            HttpErrors.write(response, 401, ex.code(), ex.getMessage());
+            HttpErrors.write(response, 401, ex.code(), Objects.toString(ex.getMessage(), ex.code()));
             return;
         }
 

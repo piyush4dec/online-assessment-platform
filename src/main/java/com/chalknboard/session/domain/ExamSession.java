@@ -9,6 +9,7 @@ import java.util.Objects;
 import java.util.Set;
 import java.util.UUID;
 import java.util.concurrent.ThreadLocalRandom;
+import org.jspecify.annotations.Nullable;
 
 /**
  * A candidate's exam attempt — the hot-path aggregate. All timing and lifecycle rules live here, and
@@ -24,14 +25,14 @@ public class ExamSession {
     private final UUID examId;
     private final UUID candidateId;
     private SessionStatus status;
-    private Long questionSeed;
+    @Nullable private Long questionSeed;
     private int currentQuestionIdx;
     private SessionTimer timer;
     private int recoveryAttemptsUsed;
-    private SubmitReason submitReason;
+    @Nullable private SubmitReason submitReason;
     private Instant startedAt;
-    private Instant completedAt;
-    private Instant disconnectedAt;
+    @Nullable private Instant completedAt;
+    @Nullable private Instant disconnectedAt;
     private String ipAddress;
     private String userAgent;
     private Instant createdAt;
@@ -39,6 +40,7 @@ public class ExamSession {
 
     private final List<CandidateAnswer> pendingAnswers = new ArrayList<>();
 
+    @SuppressWarnings("NullAway")
     private ExamSession(UUID id, UUID institutionId, UUID examId, UUID candidateId) {
         this.id = Objects.requireNonNull(id);
         this.institutionId = Objects.requireNonNull(institutionId);
@@ -66,10 +68,12 @@ public class ExamSession {
 
     /** Rebuilds the aggregate from persisted state. Intended for infrastructure mappers only. */
     public static ExamSession reconstitute(UUID id, UUID institutionId, UUID examId, UUID candidateId,
-                                           SessionStatus status, Long questionSeed, int currentQuestionIdx,
+                                           SessionStatus status, @Nullable Long questionSeed,
+                                           int currentQuestionIdx,
                                            SessionTimer timer, int recoveryAttemptsUsed,
-                                           SubmitReason submitReason, Instant startedAt, Instant completedAt,
-                                           Instant disconnectedAt, String ipAddress, String userAgent,
+                                           @Nullable SubmitReason submitReason, Instant startedAt,
+                                           @Nullable Instant completedAt,
+                                           @Nullable Instant disconnectedAt, String ipAddress, String userAgent,
                                            Instant createdAt, Instant updatedAt) {
         ExamSession session = new ExamSession(id, institutionId, examId, candidateId);
         session.status = Objects.requireNonNull(status);
@@ -149,7 +153,7 @@ public class ExamSession {
         if (status != SessionStatus.DISCONNECTED) {
             throw new BusinessRuleException("SESSION_NOT_DISCONNECTED");
         }
-        long elapsedSinceDisconnect = nowMs - disconnectedAt.toEpochMilli();
+        long elapsedSinceDisconnect = nowMs - Objects.requireNonNull(disconnectedAt, "disconnectedAt is null in reconnect").toEpochMilli();
         long newRemaining = timer.umbrellaRemainingMs() - elapsedSinceDisconnect;
         if (newRemaining <= 0) {
             throw new BusinessRuleException("UMBRELLA_TIMER_EXPIRED");
@@ -226,7 +230,7 @@ public class ExamSession {
         return status;
     }
 
-    public Long getQuestionSeed() {
+    public @Nullable Long getQuestionSeed() {
         return questionSeed;
     }
 
@@ -242,7 +246,7 @@ public class ExamSession {
         return recoveryAttemptsUsed;
     }
 
-    public SubmitReason getSubmitReason() {
+    public @Nullable SubmitReason getSubmitReason() {
         return submitReason;
     }
 
@@ -250,11 +254,11 @@ public class ExamSession {
         return startedAt;
     }
 
-    public Instant getCompletedAt() {
+    public @Nullable Instant getCompletedAt() {
         return completedAt;
     }
 
-    public Instant getDisconnectedAt() {
+    public @Nullable Instant getDisconnectedAt() {
         return disconnectedAt;
     }
 

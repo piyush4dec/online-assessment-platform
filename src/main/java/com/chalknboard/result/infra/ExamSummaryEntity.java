@@ -44,6 +44,7 @@ class ExamSummaryEntity {
     @Column(name = "computed_at", nullable = false)
     private Instant computedAt;
 
+    @SuppressWarnings("NullAway")
     protected ExamSummaryEntity() {
     }
 
