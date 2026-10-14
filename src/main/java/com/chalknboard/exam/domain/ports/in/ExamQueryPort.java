@@ -54,7 +54,8 @@ public interface ExamQueryPort {
             int graceWindowSecs,
             int disconnectTimeoutSecs,
             boolean sendReminder,
-            boolean showAnswerFeedback) {
+            boolean showAnswerFeedback,
+            com.chalknboard.shared.domain.TimerMode timerMode) {
     }
 
     /**

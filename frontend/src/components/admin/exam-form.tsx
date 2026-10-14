@@ -5,7 +5,7 @@ import { Button } from "@/components/ui/button";
 import { Field, Input, Select, Textarea, Toggle } from "@/components/ui/input";
 import { Alert } from "@/components/ui/alert";
 import { toLocalInputValue, fromLocalInputValue } from "@/lib/format";
-import type { ExamConfig, ExamResponse, ExamType } from "@/lib/types";
+import type { ExamConfig, ExamResponse, ExamType, TimerMode } from "@/lib/types";
 
 export interface ExamFormValues {
   name: string;
@@ -34,6 +34,7 @@ function defaults(): ExamFormValues {
       graceWindowSecs: 300,
       disconnectTimeoutSecs: 120,
       sendReminder: true,
+      timerMode: "QUESTION" as TimerMode,
     },
     windowStart: "",
     windowEnd: "",
@@ -93,7 +94,7 @@ export function ExamForm({
       setError("Grace window must be at least 60 seconds.");
       return;
     }
-    if (values.config.defaultQuestionSecs <= 0) {
+    if (values.config.timerMode !== "EXAM" && values.config.defaultQuestionSecs <= 0) {
       setError("Default question time must be greater than zero.");
       return;
     }
@@ -161,6 +162,22 @@ export function ExamForm({
 
       <section className="space-y-4">
         <h2 className="text-sm font-semibold uppercase tracking-wide text-slate-500">Timing & scoring</h2>
+        <Field
+          label="Timer mode"
+          hint={
+            values.config.timerMode === "EXAM"
+              ? "Candidates see a single exam countdown and can navigate freely between questions."
+              : "Each question has its own countdown. Candidates move forward only — no going back."
+          }
+        >
+          <Select
+            value={values.config.timerMode ?? "QUESTION"}
+            onChange={(e) => setConfig("timerMode", e.target.value as TimerMode)}
+          >
+            <option value="QUESTION">Question timer (per-question, sequential)</option>
+            <option value="EXAM">Exam timer (total exam clock, free navigation)</option>
+          </Select>
+        </Field>
         <div className="grid gap-4 sm:grid-cols-2">
           <Field label="Umbrella duration (seconds)" hint="Whole-exam countdown. Minimum 300.">
             <Input
@@ -170,14 +187,16 @@ export function ExamForm({
               onChange={(event) => setConfig("umbrellaDurationSecs", Number(event.target.value))}
             />
           </Field>
-          <Field label="Default question time (seconds)">
-            <Input
-              type="number"
-              min={1}
-              value={values.config.defaultQuestionSecs}
-              onChange={(event) => setConfig("defaultQuestionSecs", Number(event.target.value))}
-            />
-          </Field>
+          {values.config.timerMode !== "EXAM" ? (
+            <Field label="Default question time (seconds)">
+              <Input
+                type="number"
+                min={1}
+                value={values.config.defaultQuestionSecs}
+                onChange={(event) => setConfig("defaultQuestionSecs", Number(event.target.value))}
+              />
+            </Field>
+          ) : null}
           <Field label="Marks per correct answer">
             <Input
               type="number"

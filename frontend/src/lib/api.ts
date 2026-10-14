@@ -24,6 +24,7 @@ import type {
   ReportExportResponse,
   ReportExportStatus,
   ReportType,
+  NavigateQuestionResponse,
   SessionStatusResponse,
   StartSessionResponse,
   SubmitAnswerResponse,
@@ -379,6 +380,13 @@ export const api = {
   reconnect(sessionId: string, token: string) {
     return request<StartSessionResponse>(`/api/v1/sessions/${sessionId}/reconnect`, {
       method: "POST",
+      token,
+    });
+  },
+
+  navigateQuestion(sessionId: string, token: string, index: number) {
+    return request<NavigateQuestionResponse>(`/api/v1/sessions/${sessionId}/question/${index}`, {
+      method: "GET",
       token,
     });
   },

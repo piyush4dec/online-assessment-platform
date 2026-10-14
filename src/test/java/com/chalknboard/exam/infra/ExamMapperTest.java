@@ -93,7 +93,7 @@ class ExamMapperTest {
 
     private static Exam exam(Instant start, Instant end) {
         ExamConfig config = new ExamConfig(3600, 60, new BigDecimal("2.50"), true, false,
-                true, false, true, 3, 900, 60, true, false);
+                true, false, true, 3, 900, 60, true, false, null);
         ExamWindow window = start == null ? null : new ExamWindow(start, end);
         return Exam.create(INSTITUTION, "Maths Mock", ExamType.MOCK, "<p>Good luck</p>",
                 config, window, ADMIN, NOW);

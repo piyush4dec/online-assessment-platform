@@ -58,6 +58,7 @@ public class ExamQueryAdapter implements ExamQueryPort {
                 config.graceWindowSecs(),
                 config.disconnectTimeoutSecs(),
                 config.sendReminder(),
-                config.showAnswerFeedback());
+                config.showAnswerFeedback(),
+                config.timerMode());
     }
 }

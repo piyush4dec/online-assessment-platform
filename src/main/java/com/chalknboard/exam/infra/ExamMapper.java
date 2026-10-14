@@ -3,6 +3,7 @@ package com.chalknboard.exam.infra;
 import com.chalknboard.exam.domain.model.Exam;
 import com.chalknboard.exam.domain.model.ExamConfig;
 import com.chalknboard.exam.domain.model.ExamWindow;
+import com.chalknboard.shared.domain.TimerMode;
 
 /** Translates between the pure {@link Exam} aggregate and its persistence entity. */
 public final class ExamMapper {
@@ -27,7 +28,8 @@ public final class ExamMapper {
                 entity.getGraceWindowSecs(),
                 entity.getDisconnectTimeoutSecs(),
                 entity.isSendReminder(),
-                entity.isShowAnswerFeedback());
+                entity.isShowAnswerFeedback(),
+                entity.getTimerMode());
         return Exam.reconstitute(
                 entity.getId(),
                 entity.getInstitutionId(),
@@ -67,6 +69,7 @@ public final class ExamMapper {
                 config.disconnectTimeoutSecs(),
                 config.sendReminder(),
                 config.showAnswerFeedback(),
+                config.timerMode(),
                 exam.getCreatedBy(),
                 exam.getCreatedAt(),
                 exam.getUpdatedAt());

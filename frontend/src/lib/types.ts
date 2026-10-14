@@ -22,6 +22,8 @@ export type QuestionType = "MCQ_SINGLE" | "MCQ_MULTI" | "TRUE_FALSE";
 
 export type ReportType = "RANK_LIST" | "QUESTION_ANALYSIS";
 
+export type TimerMode = "QUESTION" | "EXAM";
+
 export type ReportStatus = "PENDING" | "RUNNING" | "READY" | "FAILED";
 
 export interface ExamConfig {
@@ -37,6 +39,7 @@ export interface ExamConfig {
   graceWindowSecs: number;
   disconnectTimeoutSecs: number;
   sendReminder: boolean;
+  timerMode: TimerMode;
 }
 
 export interface ExamResponse {
@@ -204,6 +207,8 @@ export interface StartSessionResponse {
   question: SessionQuestion | null;
   umbrellaRemainingMs: number;
   defaultQuestionSecs: number;
+  timerMode: TimerMode;
+  totalQuestions: number;
 }
 
 export interface SubmitAnswerResponse {
@@ -224,6 +229,14 @@ export interface SessionStatusResponse {
   /** Server-authoritative answered/skipped question IDs for the navigator grid (FEAT-001). */
   answeredQuestionIds?: string[];
   skippedQuestionIds?: string[];
+  timerMode: TimerMode;
+  totalQuestions: number;
+}
+
+export interface NavigateQuestionResponse {
+  question: SessionQuestion;
+  questionIndex: number;
+  umbrellaRemainingMs: number;
 }
 
 export interface CandidateResultResponse {

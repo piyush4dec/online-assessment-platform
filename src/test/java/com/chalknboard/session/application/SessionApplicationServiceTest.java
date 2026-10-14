@@ -73,7 +73,7 @@ class SessionApplicationServiceTest {
     void setUp() {
         candidates.candidate = new VerifiedCandidate(candidate, institution, exam);
         candidates.contact = new CandidateContact(candidate, "asha@example.com", "Asha Rao");
-        examState.config = new SessionExamConfig(600, 60, false, false, 3, 900, 60);
+        examState.config = new SessionExamConfig(600, 60, false, false, 3, 900, 60, com.chalknboard.shared.domain.TimerMode.QUESTION);
         questions.ids = List.of(q1, q2, q3);
         service = new SessionApplicationService(sessions, answers, recoveries, stateStore, examState,
                 candidates, questions, new FakeJwt(), jobs,

@@ -2,7 +2,7 @@
 
 import * as React from "react";
 import { useRouter, useSearchParams } from "next/navigation";
-import { AlertTriangle, CheckCircle2, Clock, Send } from "lucide-react";
+import { AlertTriangle, CheckCircle2, ChevronLeft, Clock, Send } from "lucide-react";
 import { ApiError, api } from "@/lib/api";
 import {
   loadCandidateSession,
@@ -17,7 +17,8 @@ import { Badge } from "@/components/ui/badge";
 import { Alert } from "@/components/ui/alert";
 import { Spinner } from "@/components/ui/spinner";
 import { QuestionBeads } from "@/components/exam/QuestionBeads";
-import type { SessionQuestion } from "@/lib/types";
+import { QuestionGrid } from "@/components/exam/QuestionGrid";
+import type { SessionQuestion, TimerMode } from "@/lib/types";
 
 type Phase = "connecting" | "active" | "paused" | "submitting" | "error";
 
@@ -57,7 +58,11 @@ function RunnerInner() {
   const [umbrellaDeadline, setUmbrellaDeadline] = React.useState<number | null>(null);
   const [questionDeadline, setQuestionDeadline] = React.useState<number | null>(null);
 
-  // Navigator grid state (FEAT-001) — server-seeded, updated on each submit
+  // Timer mode — drives navigation + timer display behaviour
+  const [timerMode, setTimerMode] = React.useState<TimerMode>("QUESTION");
+  const [totalQuestions, setTotalQuestions] = React.useState(0);
+
+  // Navigator state (FEAT-001) — server-seeded, updated on each submit / navigate
   const [questionStateById, setQuestionStateById] = React.useState<Map<string, "answered" | "skipped">>(new Map());
   const questionIdByIndexRef = React.useRef<Map<number, string>>(new Map());
 
@@ -69,15 +74,18 @@ function RunnerInner() {
     router.replace(`/result?token=${encodeURIComponent(inviteToken)}`);
   }, [router, inviteToken]);
 
-  const applyQuestion = React.useCallback((next: SessionQuestion | null) => {
-    setQuestion(next);
-    setSelected([]);
-    questionStartRef.current = Date.now();
-    const secs = next?.timeLimitSecs ?? defaultSecsRef.current;
-    setQuestionDeadline(secs && secs > 0 ? Date.now() + secs * 1000 : null);
-    // Build index→id map as questions are seen
-    if (next) questionIdByIndexRef.current.set(next.index, next.id);
-  }, []);
+  const applyQuestion = React.useCallback(
+    (next: SessionQuestion | null, mode: TimerMode = "QUESTION") => {
+      setQuestion(next);
+      setSelected([]);
+      questionStartRef.current = Date.now();
+      // Per-question countdown is only shown in QUESTION mode
+      const secs = mode === "QUESTION" ? (next?.timeLimitSecs ?? defaultSecsRef.current) : null;
+      setQuestionDeadline(secs && secs > 0 ? Date.now() + secs * 1000 : null);
+      if (next) questionIdByIndexRef.current.set(next.index, next.id);
+    },
+    [],
+  );
 
   React.useEffect(() => {
     const timer = window.setInterval(() => setNow(Date.now()), 250);
@@ -104,8 +112,11 @@ function RunnerInner() {
           goResult();
           return;
         }
+        const mode: TimerMode = status.timerMode ?? "QUESTION";
+        setTimerMode(mode);
+        setTotalQuestions(status.totalQuestions ?? 0);
         defaultSecsRef.current = 60;
-        applyQuestion(status.question);
+        applyQuestion(status.question, mode);
         setUmbrellaDeadline(status.remainingMs > 0 ? Date.now() + status.remainingMs : null);
         // Seed navigator from server-authoritative answered/skipped IDs
         const stateMap = new Map<string, "answered" | "skipped">();
@@ -124,8 +135,11 @@ function RunnerInner() {
             savedAt: Date.now(),
           };
           saveCandidateSession(resumed);
+          const mode: TimerMode = started.timerMode ?? "QUESTION";
+          setTimerMode(mode);
+          setTotalQuestions(started.totalQuestions ?? 0);
           defaultSecsRef.current = started.defaultQuestionSecs;
-          applyQuestion(started.question);
+          applyQuestion(started.question, mode);
           setUmbrellaDeadline(
             started.umbrellaRemainingMs > 0 ? Date.now() + started.umbrellaRemainingMs : null,
           );
@@ -164,7 +178,7 @@ function RunnerInner() {
           next.set(question.id, selected.length > 0 ? "answered" : "skipped");
           return next;
         });
-        applyQuestion(result.question);
+        applyQuestion(result.question, timerMode);
         setUmbrellaDeadline(result.remainingMs > 0 ? Date.now() + result.remainingMs : null);
         setPhase("active");
       } catch (cause) {
@@ -183,7 +197,32 @@ function RunnerInner() {
         busyRef.current = false;
       }
     },
-    [session, question, selected, goResult, applyQuestion],
+    [session, question, selected, goResult, applyQuestion, timerMode],
+  );
+
+  /** EXAM mode: jump to any question by index */
+  const navigateTo = React.useCallback(
+    async (targetIndex: number) => {
+      if (!session || busyRef.current) return;
+      busyRef.current = true;
+      try {
+        const res = await api.navigateQuestion(session.sessionId, session.token, targetIndex);
+        setQuestion(res.question);
+        setSelected([]);
+        questionStartRef.current = Date.now();
+        questionIdByIndexRef.current.set(res.questionIndex, res.question.id);
+        setUmbrellaDeadline(res.umbrellaRemainingMs > 0 ? Date.now() + res.umbrellaRemainingMs : null);
+      } catch (cause) {
+        const code = cause instanceof ApiError ? cause.code : "";
+        if (code !== "FREE_NAV_NOT_ALLOWED") {
+          setError(describe(cause));
+          setPhase("error");
+        }
+      } finally {
+        busyRef.current = false;
+      }
+    },
+    [session],
   );
 
   const finalize = React.useCallback(async () => {
@@ -207,9 +246,11 @@ function RunnerInner() {
     if (phase === "active" && umbrellaExpired) void finalize();
   }, [phase, umbrellaExpired, finalize]);
 
+  // Per-question auto-advance only in QUESTION mode
   React.useEffect(() => {
-    if (phase === "active" && !umbrellaExpired && questionExpired) void submitCurrent(true);
-  }, [phase, umbrellaExpired, questionExpired, submitCurrent]);
+    if (phase === "active" && timerMode === "QUESTION" && !umbrellaExpired && questionExpired)
+      void submitCurrent(true);
+  }, [phase, timerMode, umbrellaExpired, questionExpired, submitCurrent]);
 
   React.useEffect(() => {
     if (phase !== "paused" || !session) return;
@@ -221,7 +262,8 @@ function RunnerInner() {
           return;
         }
         if (status.status === "IN_PROGRESS") {
-          applyQuestion(status.question);
+          const mode: TimerMode = status.timerMode ?? "QUESTION";
+          applyQuestion(status.question, mode);
           setUmbrellaDeadline(status.remainingMs > 0 ? Date.now() + status.remainingMs : null);
           const stateMap = new Map<string, "answered" | "skipped">();
           (status.answeredQuestionIds ?? []).forEach(id => stateMap.set(id, "answered"));
@@ -290,6 +332,9 @@ function RunnerInner() {
   const questionMs = questionDeadline == null ? null : Math.max(0, questionDeadline - now);
   const busy = phase === "submitting";
   const lowUmbrella = umbrellaMs != null && umbrellaMs <= 60_000;
+  const isExamMode = timerMode === "EXAM";
+  const canGoPrev = isExamMode && question != null && question.index > 0;
+  const isLast = question != null && question.index + 1 >= (isExamMode ? totalQuestions : question.total);
 
   return (
     <main className="mx-auto flex min-h-screen max-w-3xl flex-col px-6 py-8">
@@ -298,18 +343,20 @@ function RunnerInner() {
           <div className="text-xs uppercase tracking-wide text-slate-500">ChalkNBoard exam</div>
           {question ? (
             <div className="text-lg font-semibold text-slate-900">
-              Question {question.index + 1} of {question.total}
+              Question {question.index + 1} of {isExamMode ? totalQuestions : question.total}
             </div>
           ) : (
             <div className="text-lg font-semibold text-slate-900">Exam</div>
           )}
         </div>
         <div className="flex items-center gap-3">
-          {questionMs != null ? (
+          {/* Per-question timer: only in QUESTION mode */}
+          {!isExamMode && questionMs != null ? (
             <Badge tone={questionMs <= 10_000 ? "warning" : "neutral"}>
               <Clock className="mr-1 h-3.5 w-3.5" /> {formatClock(questionMs)}
             </Badge>
           ) : null}
+          {/* Umbrella timer: always shown */}
           {umbrellaMs != null ? (
             <Badge tone={lowUmbrella ? "danger" : "info"}>
               Total {formatClock(umbrellaMs)}
@@ -324,7 +371,17 @@ function RunnerInner() {
         </Alert>
       ) : null}
 
-      {question ? (
+      {/* Navigator: grid (EXAM mode) or bead chain (QUESTION mode) */}
+      {isExamMode ? (
+        <QuestionGrid
+          total={totalQuestions}
+          currentIndex={question?.index ?? 0}
+          questionStateById={questionStateById}
+          questionIdByIndex={questionIdByIndexRef.current}
+          onNavigate={(idx) => void navigateTo(idx)}
+          disabled={busy || phase === "paused"}
+        />
+      ) : question ? (
         <QuestionBeads
           total={question.total}
           currentIndex={question.index}
@@ -377,13 +434,48 @@ function RunnerInner() {
             })}
           </CardContent>
           <div className="flex items-center justify-between border-t border-slate-100 px-6 py-4">
-            <span className="text-xs text-slate-500">
-              {selected.length === 0 ? "No option selected" : `${selected.length} selected`}
-            </span>
-            <Button onClick={() => void submitCurrent(false)} disabled={busy || phase === "paused"}>
-              {busy ? <Spinner /> : <Send className="h-4 w-4" />}
-              {question.index + 1 >= question.total ? "Submit exam" : "Next"}
-            </Button>
+            <div className="flex items-center gap-2">
+              {/* Previous button: only in EXAM mode */}
+              {canGoPrev ? (
+                <Button
+                  variant="outline"
+                  onClick={() => void navigateTo(question.index - 1)}
+                  disabled={busy || phase === "paused"}
+                >
+                  <ChevronLeft className="h-4 w-4" />
+                  Previous
+                </Button>
+              ) : (
+                <span className="text-xs text-slate-500">
+                  {selected.length === 0 ? "No option selected" : `${selected.length} selected`}
+                </span>
+              )}
+            </div>
+            <div className="flex items-center gap-2">
+              {/* In EXAM mode: "Skip" navigates to next without submitting */}
+              {isExamMode && !isLast ? (
+                <Button
+                  variant="outline"
+                  onClick={() => void navigateTo(question.index + 1)}
+                  disabled={busy || phase === "paused"}
+                >
+                  Skip
+                </Button>
+              ) : null}
+              <Button
+                onClick={() => {
+                  if (isLast && isExamMode) {
+                    void finalize();
+                  } else {
+                    void submitCurrent(false);
+                  }
+                }}
+                disabled={busy || phase === "paused"}
+              >
+                {busy ? <Spinner /> : isLast ? <Send className="h-4 w-4" /> : null}
+                {isLast ? "Submit exam" : isExamMode ? "Save & Next" : "Next"}
+              </Button>
+            </div>
           </div>
         </Card>
       ) : (

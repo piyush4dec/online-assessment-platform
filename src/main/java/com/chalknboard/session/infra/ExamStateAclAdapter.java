@@ -44,7 +44,8 @@ class ExamStateAclAdapter implements ExamStatePort {
                 config.randomizeOptions(),
                 config.maxRecoveryAttempts(),
                 config.graceWindowSecs(),
-                config.disconnectTimeoutSecs());
+                config.disconnectTimeoutSecs(),
+                config.timerMode());
     }
 
     @Override

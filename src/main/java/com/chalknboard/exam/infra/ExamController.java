@@ -55,13 +55,15 @@ public class ExamController {
             int graceWindowSecs,
             int disconnectTimeoutSecs,
             boolean sendReminder,
-            Boolean showAnswerFeedback) {
+            Boolean showAnswerFeedback,
+            com.chalknboard.shared.domain.TimerMode timerMode) {
 
         ExamConfig toDomain() {
             return new ExamConfig(umbrellaDurationSecs, defaultQuestionSecs, marksPerCorrect,
                     showScoreToCandidate, showCorrectAnswers, randomizeQuestions, randomizeOptions,
                     allowRecovery, maxRecoveryAttempts, graceWindowSecs, disconnectTimeoutSecs, sendReminder,
-                    Boolean.TRUE.equals(showAnswerFeedback));
+                    Boolean.TRUE.equals(showAnswerFeedback),
+                    timerMode != null ? timerMode : com.chalknboard.shared.domain.TimerMode.QUESTION);
         }
     }
 

@@ -35,7 +35,7 @@ class ExamDetailsAdapterTest {
     }
 
     private static ExamRuntimeConfig config() {
-        return new ExamRuntimeConfig(600, 45, BigDecimal.ONE, true, false, true, false, true, 3, 900, 60, true, false);
+        return new ExamRuntimeConfig(600, 45, BigDecimal.ONE, true, false, true, false, true, 3, 900, 60, true, false, com.chalknboard.shared.domain.TimerMode.QUESTION);
     }
 
     static class FakeExams implements ExamQueryPort {

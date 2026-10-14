@@ -2,6 +2,7 @@ package com.chalknboard.exam.infra;
 
 import com.chalknboard.exam.domain.model.ExamState;
 import com.chalknboard.exam.domain.model.ExamType;
+import com.chalknboard.shared.domain.TimerMode;
 import jakarta.persistence.Column;
 import jakarta.persistence.Entity;
 import jakarta.persistence.EnumType;
@@ -85,6 +86,10 @@ public class ExamEntity {
     @Column(name = "show_answer_feedback", nullable = false)
     private boolean showAnswerFeedback;
 
+    @Enumerated(EnumType.STRING)
+    @Column(name = "timer_mode", nullable = false)
+    private TimerMode timerMode;
+
     @Column(name = "created_by")
     private UUID createdBy;
 
@@ -102,7 +107,7 @@ public class ExamEntity {
                int defaultQuestionSecs, BigDecimal marksPerCorrect, boolean showScoreToCandidate,
                boolean showCorrectAnswers, boolean randomizeQuestions, boolean randomizeOptions,
                boolean allowRecovery, int maxRecoveryAttempts, int graceWindowSecs,
-               int disconnectTimeoutSecs, boolean sendReminder, boolean showAnswerFeedback, UUID createdBy,
+               int disconnectTimeoutSecs, boolean sendReminder, boolean showAnswerFeedback, TimerMode timerMode, UUID createdBy,
                Instant createdAt, Instant updatedAt) {
         this.id = id;
         this.institutionId = institutionId;
@@ -125,6 +130,7 @@ public class ExamEntity {
         this.disconnectTimeoutSecs = disconnectTimeoutSecs;
         this.sendReminder = sendReminder;
         this.showAnswerFeedback = showAnswerFeedback;
+        this.timerMode = timerMode != null ? timerMode : TimerMode.QUESTION;
         this.createdBy = createdBy;
         this.createdAt = createdAt;
         this.updatedAt = updatedAt;
@@ -212,6 +218,10 @@ public class ExamEntity {
 
     public boolean isShowAnswerFeedback() {
         return showAnswerFeedback;
+    }
+
+    public TimerMode getTimerMode() {
+        return timerMode != null ? timerMode : TimerMode.QUESTION;
     }
 
     public UUID getCreatedBy() {

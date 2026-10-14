@@ -1,6 +1,7 @@
 package com.chalknboard.exam.domain.model;
 
 import com.chalknboard.shared.domain.BusinessRuleException;
+import com.chalknboard.shared.domain.TimerMode;
 import java.math.BigDecimal;
 
 /** Immutable exam settings. Validated on construction, so an invalid config cannot exist. */
@@ -17,7 +18,8 @@ public record ExamConfig(
         int graceWindowSecs,
         int disconnectTimeoutSecs,
         boolean sendReminder,
-        boolean showAnswerFeedback
+        boolean showAnswerFeedback,
+        TimerMode timerMode
 ) {
 
     static final int MIN_UMBRELLA_SECS = 300;
@@ -25,6 +27,7 @@ public record ExamConfig(
     static final int MAX_RECOVERY_ATTEMPTS = 3;
 
     public ExamConfig {
+        if (timerMode == null) timerMode = TimerMode.QUESTION;
         if (umbrellaDurationSecs < MIN_UMBRELLA_SECS) {
             throw new BusinessRuleException("UMBRELLA_TOO_SHORT");
         }
@@ -34,7 +37,8 @@ public record ExamConfig(
         if (graceWindowSecs < MIN_GRACE_SECS) {
             throw new BusinessRuleException("GRACE_WINDOW_TOO_SHORT");
         }
-        if (defaultQuestionSecs <= 0) {
+        // Per-question timer is only relevant in QUESTION mode
+        if (timerMode == TimerMode.QUESTION && defaultQuestionSecs <= 0) {
             throw new BusinessRuleException("INVALID_QUESTION_TIMER");
         }
         if (marksPerCorrect == null || marksPerCorrect.signum() <= 0) {

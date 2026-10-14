@@ -23,7 +23,7 @@ class ResultExamAclAdapterTest {
     void mapsTheScoringRelevantConfig() {
         exams.name = "Midterm";
         exams.config = new ExamRuntimeConfig(600, 45, new BigDecimal("2.5"), true, true, false, false,
-                true, 3, 900, 60, true, false);
+                true, 3, 900, 60, true, false, com.chalknboard.shared.domain.TimerMode.QUESTION);
 
         ResultExamConfig config = adapter.getConfig(EXAM);
 
@@ -43,7 +43,7 @@ class ResultExamAclAdapterTest {
         Status state = Status.COMPLETED;
         String name = "Midterm";
         ExamRuntimeConfig config = new ExamRuntimeConfig(600, 45, BigDecimal.ONE, true, true, false, false,
-                true, 3, 900, 60, true, false);
+                true, 3, 900, 60, true, false, com.chalknboard.shared.domain.TimerMode.QUESTION);
 
         @Override
         public Optional<Status> statusForCurrentTenant(UUID examId) {

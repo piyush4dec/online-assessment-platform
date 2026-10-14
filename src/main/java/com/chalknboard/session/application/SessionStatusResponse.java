@@ -1,6 +1,7 @@
 package com.chalknboard.session.application;
 
 import com.chalknboard.session.domain.SessionQuestion;
+import com.chalknboard.shared.domain.TimerMode;
 import java.util.List;
 import java.util.UUID;
 
@@ -15,6 +16,8 @@ public record SessionStatusResponse(
         int currentQuestionIdx,
         SessionQuestion question,
         List<UUID> answeredQuestionIds,
-        List<UUID> skippedQuestionIds
+        List<UUID> skippedQuestionIds,
+        TimerMode timerMode,
+        int totalQuestions
 ) {
 }

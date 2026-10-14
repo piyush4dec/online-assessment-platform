@@ -250,7 +250,7 @@ class ExamApplicationServiceTest {
     @Test
     void reminderSkippedWhenExamDisablesReminders() {
         UUID id = service.create(new CreateExamCommand("Quiet", ExamType.MOCK, null,
-                new ExamConfig(3600, 60, BigDecimal.ONE, true, false, false, false, true, 3, 900, 60, false, false),
+                new ExamConfig(3600, 60, BigDecimal.ONE, true, false, false, false, true, 3, 900, 60, false, false, null),
                 window(Duration.ofHours(24).minusSeconds(60), Duration.ofHours(2))), admin).id();
         publishDirectly(id);
 
@@ -325,7 +325,7 @@ class ExamApplicationServiceTest {
     }
 
     private static ExamConfig config() {
-        return new ExamConfig(3600, 60, BigDecimal.ONE, true, false, false, false, true, 3, 900, 60, true, false);
+        return new ExamConfig(3600, 60, BigDecimal.ONE, true, false, false, false, true, 3, 900, 60, true, false, null);
     }
 
     private static void assertCode(Runnable action, String code) {

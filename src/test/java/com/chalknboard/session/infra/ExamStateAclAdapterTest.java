@@ -22,7 +22,8 @@ class ExamStateAclAdapterTest {
 
     private static final UUID EXAM = UUID.randomUUID();
     private static final ExamRuntimeConfig CONFIG = new ExamRuntimeConfig(
-            600, 45, BigDecimal.ONE, true, false, true, false, true, 3, 900, 60, true, false);
+            600, 45, BigDecimal.ONE, true, false, true, false, true, 3, 900, 60, true, false,
+            com.chalknboard.shared.domain.TimerMode.QUESTION);
 
     private final FakeExams exams = new FakeExams();
     private final ExamStateCache cache = mock(ExamStateCache.class);

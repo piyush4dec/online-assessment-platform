@@ -17,9 +17,12 @@ import com.chalknboard.session.application.StartSessionResponse;
 import com.chalknboard.session.application.SubmitAnswerCommand;
 import com.chalknboard.session.application.SubmitAnswerResponse;
 import com.chalknboard.session.application.SubmitAnswerUseCase;
+import com.chalknboard.session.application.NavigateQuestionResponse;
+import com.chalknboard.session.application.NavigateQuestionUseCase;
 import com.chalknboard.session.application.VerifySessionCommand;
 import com.chalknboard.session.application.VerifySessionResponse;
 import com.chalknboard.session.application.VerifySessionUseCase;
+import com.chalknboard.shared.domain.TimerMode;
 import com.chalknboard.session.domain.AnswerRecord;
 import com.chalknboard.session.domain.AnswerRepository;
 import com.chalknboard.session.domain.CandidateAnswer;
@@ -63,7 +66,8 @@ import org.springframework.transaction.annotation.Transactional;
 @Transactional
 public class SessionApplicationService implements VerifySessionUseCase, StartExamUseCase,
         SubmitAnswerUseCase, AutoSubmitUseCase, ReconnectUseCase, GetSessionStatusUseCase,
-        ApproveRecoveryUseCase, AutoSubmitAllUseCase, SessionResultSourceUseCase {
+        ApproveRecoveryUseCase, AutoSubmitAllUseCase, SessionResultSourceUseCase,
+        NavigateQuestionUseCase {
 
     private final SessionRepository sessionRepository;
     private final AnswerRepository answerRepository;
@@ -146,8 +150,10 @@ public SessionApplicationService(SessionRepository sessionRepository, AnswerRepo
                 candidate.institutionId());
         log.info("Session started sessionId={} examId={} candidateId={}", session.getId(), examId,
                 candidate.candidateId());
+        int total = questionPort.countActive(examId);
         return new StartSessionResponse(session.getId(), token, first,
-                session.getTimer().umbrellaRemainingMs(), config.defaultQuestionSecs());
+                session.getTimer().umbrellaRemainingMs(), config.defaultQuestionSecs(),
+                config.timerMode(), total);
     }
 
     // ── SUBMIT ANSWER (HOT PATH) ─────────────────────────────────
@@ -198,6 +204,36 @@ public SessionApplicationService(SessionRepository sessionRepository, AnswerRepo
         triggerAutoSubmit(session, session.getExamId(), SubmitReason.CANDIDATE);
     }
 
+    // ── FREE NAVIGATE (EXAM timer mode) ─────────────────────────
+    @Override
+    public NavigateQuestionResponse navigate(UUID sessionId, int targetIndex, AuthPrincipal principal) {
+        UUID candidateId = principal.subjectId();
+        UUID examId = principal.examId();
+
+        ExamSession session = sessionRepository.findById(sessionId)
+                .orElseThrow(() -> new ResourceNotFoundException("ExamSession", sessionId));
+
+        SessionExamConfig config = examStatePort.getConfig(examId);
+        if (config.timerMode() != TimerMode.EXAM) {
+            throw new BusinessRuleException("FREE_NAV_NOT_ALLOWED",
+                    "Free navigation is only available when timer mode is EXAM");
+        }
+        int total = questionPort.countActive(examId);
+        if (targetIndex < 0 || targetIndex >= total) {
+            throw new BusinessRuleException("INVALID_QUESTION_INDEX",
+                    "Question index " + targetIndex + " is out of range [0," + total + ")");
+        }
+
+        // In EXAM mode the authoritative live cursor is the Redis state, not the JPA entity.
+        // The entity index is only updated on answer submit and at session end.
+        sessionStateStore.updateIndex(candidateId, examId, targetIndex);
+
+        SessionQuestion question = loadQuestion(examId, targetIndex, session.getQuestionSeed(),
+                config.randomizeOptions());
+        long remaining = session.getTimer().computeRemaining(clock.nowEpochMs());
+        return new NavigateQuestionResponse(question, targetIndex, remaining);
+    }
+
     // ── RECONNECT ────────────────────────────────────────────────
     @Override
     public StartSessionResponse reconnect(UUID sessionId, AuthPrincipal principal) {
@@ -219,8 +255,9 @@ public SessionApplicationService(SessionRepository sessionRepository, AnswerRepo
                 session.getId(), session.getInstitutionId());
         SessionQuestion current = loadQuestion(session.getExamId(),
                 session.getCurrentQuestionIdx(), session.getQuestionSeed(), config.randomizeOptions());
+        int total = questionPort.countActive(session.getExamId());
         return new StartSessionResponse(session.getId(), token, current, remaining,
-                config.defaultQuestionSecs());
+                config.defaultQuestionSecs(), config.timerMode(), total);
     }
 
     // ── STATUS ───────────────────────────────────────────────────
@@ -236,9 +273,11 @@ public SessionApplicationService(SessionRepository sessionRepository, AnswerRepo
         SessionQuestion current = loadQuestion(session.getExamId(), index,
                 session.getQuestionSeed(), config.randomizeOptions());
         ResolvedNavigatorState navigator = navigatorState(session);
+        int total = questionPort.countActive(session.getExamId());
         return new SessionStatusResponse(session.getId(), session.getStatus().name(),
                 session.getTimer().computeRemaining(clock.nowEpochMs()), index, current,
-                sorted(navigator.answered()), sorted(navigator.skipped()));
+                sorted(navigator.answered()), sorted(navigator.skipped()),
+                config.timerMode(), total);
     }
 
     /** Reads the navigator state from Redis, reseeding from PG when the cache has gone missing. */

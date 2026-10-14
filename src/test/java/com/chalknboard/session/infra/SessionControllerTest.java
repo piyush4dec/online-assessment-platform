@@ -53,6 +53,7 @@ class SessionControllerTest {
     private final ReconnectUseCase reconnect = mock(ReconnectUseCase.class);
     private final GetSessionStatusUseCase status = mock(GetSessionStatusUseCase.class);
     private final ApproveRecoveryUseCase approveRecovery = mock(ApproveRecoveryUseCase.class);
+    private final com.chalknboard.session.application.NavigateQuestionUseCase navigate = mock(com.chalknboard.session.application.NavigateQuestionUseCase.class);
 
     private final UUID exam = UUID.randomUUID();
     private final UUID session = UUID.randomUUID();
@@ -65,7 +66,7 @@ class SessionControllerTest {
     @BeforeEach
     void setUp() {
         principal = new AuthPrincipal(candidate, UserRole.CANDIDATE, tenant, "j", exam, session);
-        var controller = new SessionController(verify, start, submit, autoSubmit, reconnect, status, approveRecovery);
+        var controller = new SessionController(verify, start, submit, autoSubmit, reconnect, status, approveRecovery, navigate);
         mvc = MockMvcBuilders.standaloneSetup(controller)
                 .setControllerAdvice(new GlobalExceptionHandler())
                 .setCustomArgumentResolvers(new HandlerMethodArgumentResolver() {
@@ -98,7 +99,7 @@ class SessionControllerTest {
     @Test
     void startCapturesClientAddressAndUserAgent() throws Exception {
         SessionQuestion question = question();
-        when(start.start(any())).thenReturn(new StartSessionResponse(session, "token", question, 600_000, 60));
+        when(start.start(any())).thenReturn(new StartSessionResponse(session, "token", question, 600_000, 60, com.chalknboard.shared.domain.TimerMode.QUESTION, 10));
 
         mvc.perform(post("/api/v1/sessions/start")
                         .header("User-Agent", "JUnit")
@@ -159,7 +160,8 @@ class SessionControllerTest {
     void statusIsDelegated() throws Exception {
         when(status.status(eq(session), eq(principal)))
                 .thenReturn(new com.chalknboard.session.application.SessionStatusResponse(
-                        session, "IN_PROGRESS", 600_000, 0, question(), java.util.List.of(), java.util.List.of()));
+                        session, "IN_PROGRESS", 600_000L, 0, question(), java.util.List.of(), java.util.List.of(),
+                        com.chalknboard.shared.domain.TimerMode.QUESTION, 10));
 
         mvc.perform(get("/api/v1/sessions/" + session + "/status"))
                 .andExpect(status().isOk())

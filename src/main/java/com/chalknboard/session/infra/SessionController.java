@@ -11,6 +11,8 @@ import com.chalknboard.session.application.StartSessionResponse;
 import com.chalknboard.session.application.SubmitAnswerCommand;
 import com.chalknboard.session.application.SubmitAnswerResponse;
 import com.chalknboard.session.application.SubmitAnswerUseCase;
+import com.chalknboard.session.application.NavigateQuestionResponse;
+import com.chalknboard.session.application.NavigateQuestionUseCase;
 import com.chalknboard.session.application.VerifySessionCommand;
 import com.chalknboard.session.application.VerifySessionResponse;
 import com.chalknboard.session.application.VerifySessionUseCase;
@@ -48,10 +50,11 @@ class SessionController {
     private final ReconnectUseCase reconnect;
     private final GetSessionStatusUseCase status;
     private final ApproveRecoveryUseCase approveRecovery;
+    private final NavigateQuestionUseCase navigate;
 
     SessionController(VerifySessionUseCase verify, StartExamUseCase start, SubmitAnswerUseCase submit,
                       AutoSubmitUseCase autoSubmit, ReconnectUseCase reconnect, GetSessionStatusUseCase status,
-                      ApproveRecoveryUseCase approveRecovery) {
+                      ApproveRecoveryUseCase approveRecovery, NavigateQuestionUseCase navigate) {
         this.verify = verify;
         this.start = start;
         this.submit = submit;
@@ -59,6 +62,7 @@ class SessionController {
         this.reconnect = reconnect;
         this.status = status;
         this.approveRecovery = approveRecovery;
+        this.navigate = navigate;
     }
 
     record CredentialsRequest(@NotBlank String inviteToken, @NotBlank String email, @NotNull UUID examId) {
@@ -116,5 +120,12 @@ class SessionController {
     @RequiresRole(UserRole.INSTITUTION_ADMIN)
     void approveRecovery(@PathVariable UUID sessionId, @AuthenticationPrincipal AuthPrincipal principal) {
         approveRecovery.approve(sessionId, principal.subjectId());
+    }
+
+    @GetMapping("/{sessionId}/question/{index}")
+    @RequiresRole(UserRole.CANDIDATE)
+    NavigateQuestionResponse navigate(@PathVariable UUID sessionId, @PathVariable int index,
+                                      @AuthenticationPrincipal AuthPrincipal principal) {
+        return navigate.navigate(sessionId, index, principal);
     }
 }
