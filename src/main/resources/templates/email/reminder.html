@@ -1,0 +1,21 @@
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org">
+<head><meta charset="UTF-8"/></head>
+<body>
+<div th:fragment="content">
+  <p>Hi <strong th:text="${candidateName}">Candidate</strong>,</p>
+  <p>This is a reminder that your exam is coming up soon:</p>
+  <div class="meta">
+    <p style="margin:0 0 8px"><strong>Exam:</strong> <span th:text="${examName}">Exam Name</span></p>
+    <p style="margin:0 0 8px" th:if="${windowStartAt != null and windowStartAt != ''}">
+      <strong>Starts:</strong> <span th:text="${windowStartAt}"></span>
+    </p>
+    <p style="margin:0" th:if="${windowEndAt != null and windowEndAt != ''}">
+      <strong>Closes:</strong> <span th:text="${windowEndAt}"></span>
+    </p>
+  </div>
+  <p>Make sure you have a stable internet connection before you begin. Once you start, the timer cannot be paused.</p>
+  <p>Open your original invitation email to find your exam link.</p>
+</div>
+</body>
+</html>

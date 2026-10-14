@@ -1,0 +1,18 @@
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org">
+<head><meta charset="UTF-8"/></head>
+<body>
+<div th:fragment="content">
+  <p>Hi <strong th:text="${candidateName}">Candidate</strong>,</p>
+  <p>A session recovery link has been requested for your exam:</p>
+  <div class="meta">
+    <p style="margin:0"><strong>Exam:</strong> <span th:text="${examName}">Exam Name</span></p>
+  </div>
+  <p>Click the button below to resume your exam. This link is single-use and expires when your exam window closes.</p>
+  <a th:href="${examUrl + '/invite?token=' + recoveryToken + '&examId=' + examId}" class="btn">Resume Exam</a>
+  <p style="margin-top:20px; font-size:13px; color:#64748b;">
+    If you did not request this, please ignore this email. Your exam session remains intact.
+  </p>
+</div>
+</body>
+</html>

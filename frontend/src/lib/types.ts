@@ -210,6 +210,9 @@ export interface SubmitAnswerResponse {
   question: SessionQuestion | null;
   remainingMs: number;
   submitted: boolean;
+  /** Included only when exam has showAnswerFeedback=true (FEAT-003). */
+  correct?: boolean | null;
+  correctOptions?: string[] | null;
 }
 
 export interface SessionStatusResponse {
@@ -218,6 +221,9 @@ export interface SessionStatusResponse {
   remainingMs: number;
   currentQuestionIdx: number;
   question: SessionQuestion | null;
+  /** Server-authoritative answered/skipped question IDs for the navigator grid (FEAT-001). */
+  answeredQuestionIds?: string[];
+  skippedQuestionIds?: string[];
 }
 
 export interface CandidateResultResponse {

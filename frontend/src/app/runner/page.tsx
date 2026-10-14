@@ -16,6 +16,7 @@ import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/com
 import { Badge } from "@/components/ui/badge";
 import { Alert } from "@/components/ui/alert";
 import { Spinner } from "@/components/ui/spinner";
+import { QuestionBeads } from "@/components/exam/QuestionBeads";
 import type { SessionQuestion } from "@/lib/types";
 
 type Phase = "connecting" | "active" | "paused" | "submitting" | "error";
@@ -56,6 +57,10 @@ function RunnerInner() {
   const [umbrellaDeadline, setUmbrellaDeadline] = React.useState<number | null>(null);
   const [questionDeadline, setQuestionDeadline] = React.useState<number | null>(null);
 
+  // Navigator grid state (FEAT-001) — server-seeded, updated on each submit
+  const [questionStateById, setQuestionStateById] = React.useState<Map<string, "answered" | "skipped">>(new Map());
+  const questionIdByIndexRef = React.useRef<Map<number, string>>(new Map());
+
   const defaultSecsRef = React.useRef(60);
   const questionStartRef = React.useRef(Date.now());
   const busyRef = React.useRef(false);
@@ -70,6 +75,8 @@ function RunnerInner() {
     questionStartRef.current = Date.now();
     const secs = next?.timeLimitSecs ?? defaultSecsRef.current;
     setQuestionDeadline(secs && secs > 0 ? Date.now() + secs * 1000 : null);
+    // Build index→id map as questions are seen
+    if (next) questionIdByIndexRef.current.set(next.index, next.id);
   }, []);
 
   React.useEffect(() => {
@@ -100,6 +107,11 @@ function RunnerInner() {
         defaultSecsRef.current = 60;
         applyQuestion(status.question);
         setUmbrellaDeadline(status.remainingMs > 0 ? Date.now() + status.remainingMs : null);
+        // Seed navigator from server-authoritative answered/skipped IDs
+        const stateMap = new Map<string, "answered" | "skipped">();
+        (status.answeredQuestionIds ?? []).forEach(id => stateMap.set(id, "answered"));
+        (status.skippedQuestionIds ?? []).forEach(id => stateMap.set(id, "skipped"));
+        setQuestionStateById(stateMap);
         setPhase("active");
       } catch {
         try {
@@ -146,6 +158,12 @@ function RunnerInner() {
           goResult();
           return;
         }
+        // Update navigator: mark submitted question as answered or skipped
+        setQuestionStateById(prev => {
+          const next = new Map(prev);
+          next.set(question.id, selected.length > 0 ? "answered" : "skipped");
+          return next;
+        });
         applyQuestion(result.question);
         setUmbrellaDeadline(result.remainingMs > 0 ? Date.now() + result.remainingMs : null);
         setPhase("active");
@@ -205,6 +223,10 @@ function RunnerInner() {
         if (status.status === "IN_PROGRESS") {
           applyQuestion(status.question);
           setUmbrellaDeadline(status.remainingMs > 0 ? Date.now() + status.remainingMs : null);
+          const stateMap = new Map<string, "answered" | "skipped">();
+          (status.answeredQuestionIds ?? []).forEach(id => stateMap.set(id, "answered"));
+          (status.skippedQuestionIds ?? []).forEach(id => stateMap.set(id, "skipped"));
+          setQuestionStateById(stateMap);
           setPhase("active");
         }
       } catch {
@@ -300,6 +322,15 @@ function RunnerInner() {
         <Alert tone="warning" className="mb-4" title="Exam paused">
           The administrator has paused the exam. Your timer is frozen; this page will resume automatically.
         </Alert>
+      ) : null}
+
+      {question ? (
+        <QuestionBeads
+          total={question.total}
+          currentIndex={question.index}
+          questionStateById={questionStateById}
+          questionIdByIndex={questionIdByIndexRef.current}
+        />
       ) : null}
 
       {question ? (

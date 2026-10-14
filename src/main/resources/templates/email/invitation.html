@@ -1,0 +1,25 @@
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org">
+<head><meta charset="UTF-8"/></head>
+<body>
+<div th:fragment="content">
+  <p>Hi <strong th:text="${candidateName}">Candidate</strong>,</p>
+  <p>You have been invited to take the following assessment:</p>
+  <div class="meta">
+    <p style="margin:0 0 8px"><strong>Exam:</strong> <span th:text="${examName}">Exam Name</span></p>
+    <p style="margin:0 0 8px" th:if="${windowStartAt != null and windowStartAt != ''}">
+      <strong>Window opens:</strong> <span th:text="${windowStartAt}"></span>
+    </p>
+    <p style="margin:0" th:if="${windowEndAt != null and windowEndAt != ''}">
+      <strong>Window closes:</strong> <span th:text="${windowEndAt}"></span>
+    </p>
+  </div>
+  <p>Use your invite link to access the exam. The timer starts as soon as you begin and cannot be paused.</p>
+  <a th:href="${examUrl + '/invite?token=' + inviteToken + '&examId=' + examId}" class="btn">Open Exam</a>
+  <p style="margin-top:20px; font-size:13px; color:#64748b;">
+    If the button above does not work, copy and paste this link into your browser:<br/>
+    <span th:text="${examUrl + '/invite?token=' + inviteToken + '&examId=' + examId}"></span>
+  </p>
+</div>
+</body>
+</html>

@@ -1,0 +1,15 @@
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org">
+<head><meta charset="UTF-8"/></head>
+<body>
+<div th:fragment="content">
+  <p>Hi <strong th:text="${candidateName}">Candidate</strong>,</p>
+  <p>Your exam has been closed by the administrator:</p>
+  <div class="meta">
+    <p style="margin:0"><strong>Exam:</strong> <span th:text="${examName}">Exam Name</span></p>
+  </div>
+  <p>All answers submitted up to the point of closure have been recorded and will be included in your result.</p>
+  <p>If you have any questions, please contact your institution administrator.</p>
+</div>
+</body>
+</html>

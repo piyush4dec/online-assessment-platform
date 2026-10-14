@@ -21,9 +21,13 @@ import org.springframework.mail.javamail.JavaMailSender;
 class NotificationConfig {
 
     @Bean
-    EmailGateway emailGateway(ObjectProvider<JavaMailSender> mailSender) {
+    EmailGateway emailGateway(ObjectProvider<JavaMailSender> mailSender,
+                              @org.springframework.beans.factory.annotation.Value("${chalknboard.exam-base-url:http://localhost:3000}") String examBaseUrl,
+                              @org.springframework.beans.factory.annotation.Value("${chalknboard.admin-base-url:http://localhost:3000}") String adminBaseUrl) {
         JavaMailSender sender = mailSender.getIfAvailable();
-        return sender != null ? new SmtpEmailAdapter(sender) : new LoggingEmailGateway();
+        return sender != null
+                ? new SmtpEmailAdapter(sender, examBaseUrl, adminBaseUrl)
+                : new LoggingEmailGateway();
     }
 
     @Bean
