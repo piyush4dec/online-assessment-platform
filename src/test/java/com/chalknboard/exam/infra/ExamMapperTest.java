@@ -11,8 +11,8 @@ import java.math.BigDecimal;
 import java.time.Instant;
 import java.util.UUID;
 
-import com.chalknboard.exam.infra.adapter.out.persistence.ExamEntity;
-import com.chalknboard.exam.infra.adapter.out.persistence.ExamMapper;
+import com.chalknboard.exam.infra.ExamEntity;
+import com.chalknboard.exam.infra.ExamMapper;
 import org.junit.jupiter.api.Test;
 
 class ExamMapperTest {

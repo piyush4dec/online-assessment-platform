@@ -1,15 +1,15 @@
-package com.chalknboard.exam.infra.adapter.in.rest;
+package com.chalknboard.exam.infra;
 
 import com.chalknboard.exam.domain.ports.in.ArchiveExamUseCase;
-import com.chalknboard.exam.application.dto.CreateExamCommand;
+import com.chalknboard.exam.application.CreateExamCommand;
 import com.chalknboard.exam.domain.ports.in.CreateExamUseCase;
-import com.chalknboard.exam.application.dto.ExamResponse;
+import com.chalknboard.exam.application.ExamResponse;
 import com.chalknboard.exam.domain.ports.in.ForceCloseExamUseCase;
 import com.chalknboard.exam.domain.ports.in.GetExamUseCase;
 import com.chalknboard.exam.domain.ports.in.PauseExamUseCase;
 import com.chalknboard.exam.domain.ports.in.PublishExamUseCase;
 import com.chalknboard.exam.domain.ports.in.ResumeExamUseCase;
-import com.chalknboard.exam.application.dto.UpdateExamCommand;
+import com.chalknboard.exam.application.UpdateExamCommand;
 import com.chalknboard.exam.domain.ports.in.UpdateExamUseCase;
 import com.chalknboard.exam.domain.model.ExamConfig;
 import com.chalknboard.exam.domain.model.ExamState;

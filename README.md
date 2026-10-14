@@ -139,8 +139,17 @@ Frontend env (`NEXT_PUBLIC_API_BASE_URL`, `NEXT_PUBLIC_TENANT_SUBDOMAIN=stxavier
 curl -s http://localhost:8080/actuator/health   # {"status":"UP"}
 python3 docker/oap_smoke.py          # 16 passed — full candidate lifecycle
 python3 docker/oap_sample_test.py    # 26 passed — scoring/rank/question-analysis oracle
-mvn test                             # backend unit suite (~538 tests)
+mvn test                             # backend unit suite (~565 tests)
 cd frontend && npm run test && npm run lint && npm run typecheck && npm run build
+```
+
+The suite includes a Testcontainers context-load test (`ChalknBoardApplicationContextTest`) that boots
+the real app against Postgres/Redis containers — the wiring guard. On Colima it needs the daemon
+address and Ryuk disabled, otherwise it silently skips:
+
+```bash
+export DOCKER_HOST=unix://$HOME/.colima/default/docker.sock TESTCONTAINERS_RYUK_DISABLED=true
+mvn test
 ```
 
 Note: the exam-state scheduler ticks every 30 s, so the smoke test waits ~30 s for `PUBLISHED → LIVE`.

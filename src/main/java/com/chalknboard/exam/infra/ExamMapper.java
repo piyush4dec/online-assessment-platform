@@ -1,4 +1,4 @@
-package com.chalknboard.exam.infra.adapter.out.persistence;
+package com.chalknboard.exam.infra;
 
 import com.chalknboard.exam.domain.model.Exam;
 import com.chalknboard.exam.domain.model.ExamConfig;

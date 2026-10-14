@@ -1,8 +1,8 @@
 package com.chalknboard.exam.application;
-import com.chalknboard.exam.application.usecase.ExamApplicationService;
-import com.chalknboard.exam.application.dto.CreateExamCommand;
-import com.chalknboard.exam.application.dto.UpdateExamCommand;
-import com.chalknboard.exam.application.dto.ExamResponse;
+import com.chalknboard.exam.application.ExamApplicationService;
+import com.chalknboard.exam.application.CreateExamCommand;
+import com.chalknboard.exam.application.UpdateExamCommand;
+import com.chalknboard.exam.application.ExamResponse;
 
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
@@ -73,7 +73,7 @@ class ExamApplicationServiceTest {
 
     @Test
     void createSavesDraftForCurrentTenant() {
-        com.chalknboard.exam.application.dto.ExamResponse response = service.create(createCommand(window(Duration.ofDays(3), Duration.ofHours(2))), admin);
+        com.chalknboard.exam.application.ExamResponse response = service.create(createCommand(window(Duration.ofDays(3), Duration.ofHours(2))), admin);
 
         assertThat(response.status()).isEqualTo("DRAFT");
         assertThat(response.examType()).isEqualTo("MOCK");
@@ -83,7 +83,7 @@ class ExamApplicationServiceTest {
 
     @Test
     void createWithoutWindowLeavesScheduleUnset() {
-        com.chalknboard.exam.application.dto.ExamResponse response = service.create(createCommand(null), admin);
+        com.chalknboard.exam.application.ExamResponse response = service.create(createCommand(null), admin);
 
         assertThat(response.windowStartAt()).isNull();
         assertThat(response.windowEndAt()).isNull();
@@ -93,7 +93,7 @@ class ExamApplicationServiceTest {
     void updateChangesDraft() {
         UUID id = service.create(createCommand(null), admin).id();
 
-        com.chalknboard.exam.application.dto.ExamResponse updated = service.update(id, new UpdateExamCommand("Renamed", "hi", config(),
+        com.chalknboard.exam.application.ExamResponse updated = service.update(id, new UpdateExamCommand("Renamed", "hi", config(),
                 window(Duration.ofDays(2), Duration.ofHours(1))));
 
         assertThat(updated.name()).isEqualTo("Renamed");
@@ -265,8 +265,8 @@ class ExamApplicationServiceTest {
         service.publish(published);
 
         assertThat(service.list(null)).hasSize(2);
-        assertThat(service.list(ExamState.DRAFT)).extracting(com.chalknboard.exam.application.dto.ExamResponse::id).containsExactly(draft);
-        assertThat(service.list(ExamState.PUBLISHED)).extracting(com.chalknboard.exam.application.dto.ExamResponse::id).containsExactly(published);
+        assertThat(service.list(ExamState.DRAFT)).extracting(com.chalknboard.exam.application.ExamResponse::id).containsExactly(draft);
+        assertThat(service.list(ExamState.PUBLISHED)).extracting(com.chalknboard.exam.application.ExamResponse::id).containsExactly(published);
     }
 
     @Test
@@ -304,7 +304,7 @@ class ExamApplicationServiceTest {
     }
 
     private UUID publishedExamStartingIn(Duration untilStart) {
-        com.chalknboard.exam.application.dto.ExamResponse response = service.create(createCommand(window(untilStart, Duration.ofHours(2))), admin);
+        com.chalknboard.exam.application.ExamResponse response = service.create(createCommand(window(untilStart, Duration.ofHours(2))), admin);
         publishDirectly(response.id());
         return response.id();
     }

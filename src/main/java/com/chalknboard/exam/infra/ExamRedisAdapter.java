@@ -1,4 +1,4 @@
-package com.chalknboard.exam.infra.adapter.out.cache;
+package com.chalknboard.exam.infra;
 
 import com.chalknboard.exam.domain.model.ExamState;
 import com.chalknboard.exam.domain.ports.out.ExamStateCache;

@@ -31,32 +31,32 @@ public class BusinessMetricsAspect {
 
     // ── Exam lifecycle ───────────────────────────────────────────
 
-    @AfterReturning("execution(* com.chalknboard.exam.application.usecase.ExamApplicationService.create(..))")
+    @AfterReturning("execution(* com.chalknboard.exam.application.ExamApplicationService.create(..))")
     public void examCreated() {
         metrics.examCreated();
     }
 
-    @AfterReturning("execution(* com.chalknboard.exam.application.usecase.ExamApplicationService.publish(..))")
+    @AfterReturning("execution(* com.chalknboard.exam.application.ExamApplicationService.publish(..))")
     public void examPublished() {
         metrics.examPublished();
     }
 
-    @AfterReturning("execution(* com.chalknboard.exam.application.usecase.ExamApplicationService.pause(..))")
+    @AfterReturning("execution(* com.chalknboard.exam.application.ExamApplicationService.pause(..))")
     public void examPaused() {
         metrics.examPaused();
     }
 
-    @AfterReturning("execution(* com.chalknboard.exam.application.usecase.ExamApplicationService.resume(..))")
+    @AfterReturning("execution(* com.chalknboard.exam.application.ExamApplicationService.resume(..))")
     public void examResumed() {
         metrics.examResumed();
     }
 
-    @AfterReturning("execution(* com.chalknboard.exam.application.usecase.ExamApplicationService.forceClose(..))")
+    @AfterReturning("execution(* com.chalknboard.exam.application.ExamApplicationService.forceClose(..))")
     public void examForceClosed() {
         metrics.examForceClosed();
     }
 
-    @AfterReturning("execution(* com.chalknboard.exam.application.usecase.ExamApplicationService.archive(..))")
+    @AfterReturning("execution(* com.chalknboard.exam.application.ExamApplicationService.archive(..))")
     public void examArchived() {
         metrics.examArchived();
     }

@@ -1,8 +1,8 @@
-package com.chalknboard.exam.application.usecase;
+package com.chalknboard.exam.application;
 
-import com.chalknboard.exam.application.dto.CreateExamCommand;
-import com.chalknboard.exam.application.dto.ExamResponse;
-import com.chalknboard.exam.application.dto.UpdateExamCommand;
+import com.chalknboard.exam.application.CreateExamCommand;
+import com.chalknboard.exam.application.ExamResponse;
+import com.chalknboard.exam.application.UpdateExamCommand;
 import com.chalknboard.exam.domain.model.Exam;
 import com.chalknboard.exam.domain.model.ExamState;
 import com.chalknboard.exam.domain.model.ExamWindow;

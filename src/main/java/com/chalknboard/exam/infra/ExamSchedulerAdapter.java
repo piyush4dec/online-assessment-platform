@@ -1,4 +1,4 @@
-package com.chalknboard.exam.infra.adapter.out.scheduler;
+package com.chalknboard.exam.infra;
 
 import com.chalknboard.exam.domain.ports.in.ExamSchedulerUseCase;
 import com.chalknboard.shared.infra.BackgroundRoute;

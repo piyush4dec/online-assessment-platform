@@ -1,4 +1,4 @@
-package com.chalknboard.exam.application.dto;
+package com.chalknboard.exam.application;
 
 import com.chalknboard.exam.domain.model.Exam;
 import com.chalknboard.exam.domain.model.ExamConfig;

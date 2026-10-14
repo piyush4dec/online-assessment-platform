@@ -1,4 +1,4 @@
-package com.chalknboard.exam.infra.adapter.out.client;
+package com.chalknboard.exam.infra;
 
 import com.chalknboard.candidate.application.CandidateCountUseCase;
 import com.chalknboard.exam.domain.ports.out.ExamDependencies.CandidateCountPort;

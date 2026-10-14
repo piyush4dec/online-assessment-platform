@@ -1,7 +1,7 @@
 package com.chalknboard.exam.domain.ports.in;
 
-import com.chalknboard.exam.application.dto.ExamResponse;
-import com.chalknboard.exam.application.dto.CreateExamCommand;
+import com.chalknboard.exam.application.ExamResponse;
+import com.chalknboard.exam.application.CreateExamCommand;
 
 import java.util.UUID;
 

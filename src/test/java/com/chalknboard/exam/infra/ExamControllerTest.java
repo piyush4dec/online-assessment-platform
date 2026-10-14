@@ -14,7 +14,7 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
 
 import com.chalknboard.exam.domain.ports.in.ArchiveExamUseCase;
 import com.chalknboard.exam.domain.ports.in.CreateExamUseCase;
-import com.chalknboard.exam.application.dto.ExamResponse;
+import com.chalknboard.exam.application.ExamResponse;
 import com.chalknboard.exam.domain.ports.in.ForceCloseExamUseCase;
 import com.chalknboard.exam.domain.ports.in.GetExamUseCase;
 import com.chalknboard.exam.domain.ports.in.PauseExamUseCase;
@@ -60,7 +60,7 @@ class ExamControllerTest {
 
     @BeforeEach
     void setUp() {
-        var controller = new com.chalknboard.exam.infra.adapter.in.rest.ExamController(create, update, get, publish, pause, resume, forceClose, archive);
+        var controller = new com.chalknboard.exam.infra.ExamController(create, update, get, publish, pause, resume, forceClose, archive);
         AuthPrincipal principal = new AuthPrincipal(admin, UserRole.INSTITUTION_ADMIN, UUID.randomUUID(), "j", null, null);
         mvc = MockMvcBuilders.standaloneSetup(controller)
                 .setControllerAdvice(new GlobalExceptionHandler())

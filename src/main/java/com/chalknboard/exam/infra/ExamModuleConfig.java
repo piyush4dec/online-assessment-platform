@@ -1,4 +1,4 @@
-package com.chalknboard.exam.infra.config;
+package com.chalknboard.exam.infra;
 
 import com.chalknboard.candidate.application.CandidateCountUseCase;
 import com.chalknboard.exam.domain.ports.in.ExamQueryPort;
@@ -7,13 +7,6 @@ import com.chalknboard.exam.domain.ports.out.ExamDependencies.QuestionCountPort;
 import com.chalknboard.exam.domain.ports.out.ExamDependencies.SessionLifecyclePort;
 import com.chalknboard.exam.domain.ports.out.ExamRepository;
 import com.chalknboard.exam.domain.ports.out.ExamStateCache;
-import com.chalknboard.exam.infra.adapter.out.cache.ExamRedisAdapter;
-import com.chalknboard.exam.infra.adapter.out.client.CandidateCountAclAdapter;
-import com.chalknboard.exam.infra.adapter.out.client.QuestionCountAclAdapter;
-import com.chalknboard.exam.infra.adapter.out.client.SessionLifecycleAclAdapter;
-import com.chalknboard.exam.infra.adapter.out.persistence.ExamJpaAdapter;
-import com.chalknboard.exam.infra.adapter.out.persistence.ExamJpaRepository;
-import com.chalknboard.exam.infra.query.ExamQueryAdapter;
 import com.chalknboard.question.application.QuestionQueryUseCase;
 import com.chalknboard.session.application.AutoSubmitAllUseCase;
 import org.springframework.context.annotation.Bean;
